@@ -66,3 +66,10 @@ func TestDoctorSandbox(t *testing.T) {
 		t.Errorf("doctor left %v in the data directory (%v)", entries, err)
 	}
 }
+
+// TestWriteProbeProfile writes the AppArmor profile sandbox.Probe prints
+// for this test binary, as render's test of the same name does for its own.
+func TestWriteProbeProfile(t *testing.T) {
+	t.Parallel()
+	sandboxtest.WriteProbeProfile(t)
+}
