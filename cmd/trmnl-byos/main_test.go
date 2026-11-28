@@ -19,6 +19,7 @@ import (
 
 	"github.com/die-net/trmnl-byos-go/internal/db"
 	"github.com/die-net/trmnl-byos-go/internal/imagestore"
+	"github.com/die-net/trmnl-byos-go/internal/render"
 	"github.com/die-net/trmnl-byos-go/internal/testutil/testlog"
 )
 
@@ -355,6 +356,13 @@ func TestExitCode(t *testing.T) {
 	}
 }
 
+// TestMain runs the build or self-test command when a sandbox doctor's
+// tests start runs the test binary as its command, and the tests
+// otherwise. The sandbox library finds its own runs of the binary itself,
+// before TestMain.
 func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && (os.Args[1] == render.BuildCommand || os.Args[1] == render.SelfTestCommand) {
+		os.Exit(sandboxedCommand(context.Background(), processIO(), os.Args[1], os.Args[2:]))
+	}
 	os.Exit(testlog.Run(m))
 }
