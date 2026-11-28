@@ -68,6 +68,7 @@ Without `-render-url`, it checks the sandbox on this host:
 - That the `-data` directory exists. It warns if not, since `serve` makes it when it first starts.
 - The library's check, run in a sandbox with the build's real settings. It expects the data directory and the cache to be unreadable, and the server's listen address to be unreachable.
 - `build.memory` and `build.tasks`. With `-render-cgroup`, it makes and removes a child cgroup to prove it works.
+- `build.oom`. Without `-render-cgroup` on a host that runs systemd, it warns that a build that uses up memory can get a process killed in the server's unit, and systemd's default then stops the server (see [setup](setup.md#running-under-systemd)).
 - A self-test, run in a sandbox that is a build's in all but its command, with a real proxy. It sends `CONNECT` through the build's listener. 169.254.169.254:80, 127.0.0.1, `::1` and each of the host's interface addresses at the server's listen port must be refused, and `trmnl.com:443` must be allowed, since builds need the internet.
 
 A failure of any check sets the exit status, but for the library's `limits.memory` and `limits.tasks`. They look at the sandbox the check makes, which has neither a build's cgroup nor its watchdog, so they are listed without counting, and a `note` line says so. `build.memory` and `build.tasks` say what bounds a build.
@@ -80,7 +81,7 @@ Open the server's address in a browser, such as `http://192.168.1.10:8080`, and 
 - **A device's page.** Its screen, its facts, and the playlist it would show now. A form for its name, firmware updates and pin, panel profile and palette, time zone and locale, sleep window, and what a button press and a double-click do. The order of its playlists. Block, unblock or delete it.
 - **Recipes.** Every recipe with its instances, the playlists that show them, when each last rendered and why a build failed. Upload a recipe zip. Remove an instance, once no playlist shows it.
 - **A recipe's page.** Add an instance, with a control for each of the recipe's custom fields. Replace the recipe's files with a new zip.
-- **An instance's page.** Edit its name, palette and fields, and see how its builds stand. When the host cannot start a sandbox, it says "Builds cannot start: REASON; run trmnl-byos doctor on the server to see why" until a sandbox starts again.
+- **An instance's page.** Edit its name, palette and fields, and see how its builds stand. When the host cannot start a sandbox, it says "Builds cannot start: REASON; run trmnl-byos doctor on the server to see why" until a sandbox starts again. A build failed with "the server stopped during this build" was running when the server stopped. After a planned restart that is expected, and the next build clears it.
 - **Playlists.** Every playlist with its schedule, devices and items. Create a playlist. Move, hide, show and remove items.
 - **A playlist's page.** Its name and schedule, its items, adding an item, and linking or unlinking devices.
 - **Firmware.** Every build with its rollout stage. Upload a build.
