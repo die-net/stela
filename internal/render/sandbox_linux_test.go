@@ -568,3 +568,12 @@ func TestSandboxStageDies(t *testing.T) {
 		t.Errorf("Problem() = %q after a build that started", p)
 	}
 }
+
+// TestWriteProbeProfile writes the AppArmor profile sandbox.Probe prints
+// for this test binary into TRMNL_TEST_APPARMOR_DIR, for CI's sandbox job to
+// load before it runs the binary, so CI uses the profile an operator is told
+// to load. It does nothing without that variable.
+func TestWriteProbeProfile(t *testing.T) {
+	t.Parallel()
+	sandboxtest.WriteProbeProfile(t)
+}
