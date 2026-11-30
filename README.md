@@ -62,7 +62,7 @@ Firmware updates are offered for 19 firmware models, each checked against its ch
 
 ## Status
 
-The server runs devices, recipes, playlists with schedules, firmware rollouts, a web UI and a JSON API today. The first release, v0.1.0, is coming, with prebuilt binaries on the [Releases page](https://github.com/die-net/trmnl-byos-go/releases). Mashups, an MCP server and more are on the [roadmap](docs/roadmap.md).
+The server runs devices, recipes, playlists with schedules, firmware rollouts, a web UI and a JSON API today. Releases, starting with v0.1.0, have prebuilt Linux binaries on the [Releases page](https://github.com/die-net/trmnl-byos-go/releases), and server and renderer images on ghcr.io (see [setup](docs/setup.md#getting-the-server)). Mashups, an MCP server and more are on the [roadmap](docs/roadmap.md).
 
 ## Docs
 

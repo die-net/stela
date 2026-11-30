@@ -1,0 +1,218 @@
+name: release
+
+# Builds a release from a v* tag: the tests first, then a draft GitHub
+# release of Linux archives with checksums, made by goreleaser
+# (.goreleaser.yaml), and the server and renderer images on ghcr.io for
+# linux/amd64 and linux/arm64, each with build provenance.
+# docs/development.md says how to cut one.
+#
+# This is the only workflow that can write, so each job gets only the
+# permissions it needs, and nothing a pull request does can start it. It
+# restores no cache, since a cache is written by other workflows' runs.
+#
+# Never add pull_request_target or workflow_run to any workflow here. They
+# run with this repository's secrets and a token that can write, so a
+# workflow that checks out or runs a pull request's code under them hands
+# both to whoever wrote that code, including a fork's author.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+# Two runs for one tag would race to make its release and images.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # The test job in go-test.yml takes about 2.5 minutes with a cache.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Test
+        run: |
+          for cgo in 0 1; do
+            echo "::group::CGO_ENABLED=$cgo"
+            CGO_ENABLED=$cgo go test -count=1 ./...
+            echo "::endgroup::"
+          done
+      # Compose runs the images this run publishes, so it must name this
+      # tag before anything is published.
+      - name: Check that deploy/compose.yaml uses this release's images
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          lines=$(grep -E '^ +image: ' deploy/compose.yaml)
+          echo "$lines"
+          test -n "$lines"
+          if grep -v -F -e ":-${TAG}}" <<< "$lines"; then
+            echo "::error file=deploy/compose.yaml::each image in deploy/compose.yaml must default to ${TAG}"
+            exit 1
+          fi
+
+  binaries:
+    needs: test
+    runs-on: ubuntu-latest
+    # A snapshot build of both binaries for both platforms takes 20
+    # seconds on a laptop.
+    timeout-minutes: 15
+    permissions:
+      contents: write # make the draft release
+      id-token: write # sign the provenance
+      attestations: write # store the provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # goreleaser reads the tags for the changelog.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: v2.20.3
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.tar.gz
+
+  # Each image is built for each platform on a runner of that platform, so
+  # nothing runs under emulation, and pushed by digest with no tag. The
+  # manifest job joins each image's two digests under the tag.
+  image:
+    needs: binaries
+    strategy:
+      fail-fast: true
+      matrix:
+        image:
+          - name: trmnl-byos
+            dockerfile: deploy/server/Dockerfile
+          - name: trmnl-byos-render
+            dockerfile: deploy/renderer/Dockerfile
+        platform:
+          - platform: linux/amd64
+            runner: ubuntu-24.04
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.platform.runner }}
+    # The renderer's base image is about 600 MB.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # push the image
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Only the labels, such as the source repository and the version.
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ matrix.image.dockerfile }}
+          platforms: ${{ matrix.platform.platform }}
+          build-args: VERSION=${{ github.ref_name }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }},push-by-digest=true,name-canonical=true,push=true
+      - name: Record the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          test -n "$DIGEST"
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v7
+        with:
+          # The arch comes first, so each image's pattern in the manifest
+          # job ends with its whole name: trmnl-byos is a prefix of
+          # trmnl-byos-render.
+          name: digests-${{ matrix.platform.arch }}-${{ matrix.image.name }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  manifest:
+    needs: image
+    strategy:
+      fail-fast: true
+      matrix:
+        image: [trmnl-byos, trmnl-byos-render]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # push the tag and the provenance
+      id-token: write # sign the provenance
+      attestations: write # store the provenance
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*-${{ matrix.image }}
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Tagged with the version only, such as v0.1.0, which is what
+      # deploy/compose.yaml names. No latest: once the packages are
+      # public, a tag pushed here can be pulled at once, before the draft
+      # release is reviewed.
+      - name: Tag the image for both platforms
+        id: manifest
+        working-directory: ${{ runner.temp }}/digests
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          digests=(*)
+          test "${#digests[@]}" = 2
+          refs=()
+          for d in "${digests[@]}"; do refs+=("$IMAGE@sha256:$d"); done
+          docker buildx imagetools create -t "$IMAGE:$TAG" "${refs[@]}"
+          docker buildx imagetools inspect "$IMAGE:$TAG"
+          index="$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}')"
+          # The index must hold an image for each platform, besides the
+          # provenance manifests buildx adds.
+          for platform in linux/amd64 linux/arm64; do
+            jq -e --arg p "$platform" 'any(.manifests[]; (.platform.os + "/" + .platform.architecture) == $p)' <<< "$index" > /dev/null
+          done
+          echo "digest=$(jq -r .digest <<< "$index")" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          subject-digest: ${{ steps.manifest.outputs.digest }}
+          push-to-registry: true
+          # A storage record needs artifact-metadata: write, and adds
+          # nothing a user verifies.
+          create-storage-record: false

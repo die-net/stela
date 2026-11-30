@@ -1,0 +1,26 @@
+# Builds trmnl-byos's images from this checkout, in place of the ones a
+# release publishes. Use it on top of compose.yaml, from the repository
+# root:
+#
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
+#
+# The images get local names, so a build never takes the name of a
+# published image.
+services:
+  server:
+    image: trmnl-byos:local
+    build:
+      context: ..
+      dockerfile: deploy/server/Dockerfile
+
+  proxy:
+    image: trmnl-byos:local
+    build:
+      context: ..
+      dockerfile: deploy/server/Dockerfile
+
+  renderer:
+    image: trmnl-byos-render:local
+    build:
+      context: ..
+      dockerfile: deploy/renderer/Dockerfile

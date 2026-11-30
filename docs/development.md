@@ -14,9 +14,11 @@ go build -o trmnl-render ./cmd/trmnl-render
 The server builds with either SQLite driver:
 
 - With CGO on, the default, it uses `github.com/mattn/go-sqlite3`, which needs a C toolchain.
-- With `CGO_ENABLED=0` it uses `modernc.org/sqlite`, which needs none and makes a static binary. The Docker images build this way.
+- With `CGO_ENABLED=0` it uses `modernc.org/sqlite`, which needs none and makes a static binary. Releases and the Docker images build this way.
 
 Code must work with both. To run what you built, see [setup](setup.md).
+
+A release build sets the version that `trmnl-byos version` prints and both binaries log at startup, with `-ldflags "-X github.com/die-net/trmnl-byos-go/internal/version.release=v0.1.0"`. Without it, a binary reports the Go module version of its commit, or `dev` when Go recorded none, as with `go run`. The Dockerfiles take it as the `VERSION` build argument. `internal/version`'s test fails if the flag stops setting the version, or if `.goreleaser.yaml` or a Dockerfile stops passing it.
 
 ## Testing
 
@@ -94,7 +96,7 @@ trmnl-byos serve -data data -render-url http://localhost:8081 -proxy-listen :312
 
 The renderer needs `HTTP_PROXY` and `HTTPS_PROXY` set to that proxy. On `docker run`, add `-e HTTP_PROXY=http://HOST:3128 -e HTTPS_PROXY=http://HOST:3128`, where `HOST` is an address of your machine the container can reach. Or run `trmnl-byos proxy` on its own.
 
-The full Compose setup, with the renderer isolated, is `docker compose -f deploy/compose.yaml up -d --build` (see [setup](setup.md#docker-compose)).
+The full Compose setup, with the renderer isolated, built from your checkout, is `docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build` (see [setup](setup.md#docker-compose)). Without `deploy/compose.build.yaml`, Compose runs a release's published images, not your change.
 
 ### What the shim needs outside a container
 
@@ -108,6 +110,36 @@ It refuses to start:
 - if another user owns anything in those scratch directories.
 
 So it needs its own `/tmp`, `/var/tmp`, `/dev/shm` and `/dev/mqueue`. [Setup](setup.md#renderer-under-its-own-user-account) lists the systemd settings that give that.
+
+## Releases
+
+A release comes from a `v*` tag on main. `.github/workflows/release.yml` runs on the tag push and nothing else. It runs `go test ./...` with CGO on and off, then:
+
+- goreleaser (`.goreleaser.yaml`) builds `trmnl-byos` and `trmnl-render` for linux/amd64 and linux/arm64, with CGO off, into one `tar.gz` archive per platform with `checksums.txt`, and makes a draft GitHub release with notes from the merged pull requests.
+- Each image, `ghcr.io/die-net/trmnl-byos` and `ghcr.io/die-net/trmnl-byos-render`, is built from its Dockerfile on an amd64 and an arm64 runner, and the two are pushed under the tag, such as `v0.1.0`. No `latest` tag is pushed, since the images can be pulled before the draft is reviewed.
+- Each archive and each image gets a build provenance attestation (see [setup](setup.md#getting-the-server) for checking one).
+
+To cut a release, such as v0.2.0:
+
+1. In a pull request, set the version each image in `deploy/compose.yaml` defaults to, `${TRMNL_BYOS_VERSION:-v0.2.0}`, and merge it. The workflow fails before it publishes anything if `deploy/compose.yaml` names another version.
+2. Tag the merged commit on main, and push the tag:
+
+   ```bash
+   git tag -a v0.2.0 -m v0.2.0
+   git push origin v0.2.0
+   ```
+
+3. Wait for the workflow to pass. Then review the draft on the Releases page: its notes, both archives and `checksums.txt`. Publish it.
+4. For the first release only: ghcr.io makes new packages private. Make `trmnl-byos` and `trmnl-byos-render` public in each package's settings, so Compose can pull them without signing in.
+
+A tag with a suffix, such as `v0.2.0-rc.1`, makes a prerelease. A run that failed for a reason outside the code, such as a registry outage, can be re-run from the Actions page. A re-run replaces the draft and moves the image tags. For a failure in the code, fix it on main, delete the tag and the draft, and tag the fix.
+
+To try the build without publishing anything, run goreleaser 2 locally. It writes the archives to `dist/`:
+
+```bash
+goreleaser check
+goreleaser release --snapshot --clean
+```
 
 ## Debugging devices
 

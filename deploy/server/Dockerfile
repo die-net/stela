@@ -13,8 +13,14 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-# CGO_ENABLED=0 builds with the pure-Go SQLite driver.
-RUN CGO_ENABLED=0 go build -trimpath -o /out/trmnl-byos ./cmd/trmnl-byos
+# The version trmnl-byos version prints, such as v0.1.0. The release
+# workflow sets it. Without it the binary says dev.
+ARG VERSION=
+# CGO_ENABLED=0 builds with the pure-Go SQLite driver. The flags are the
+# ones .goreleaser.yaml builds release archives with.
+RUN CGO_ENABLED=0 go build -trimpath \
+    -ldflags "-s -w -X github.com/die-net/trmnl-byos-go/internal/version.release=${VERSION}" \
+    -o /out/trmnl-byos ./cmd/trmnl-byos
 # Empty state directories, owned by the image's user, so new volumes are.
 RUN mkdir -p /out/srv/data /out/srv/cache
 

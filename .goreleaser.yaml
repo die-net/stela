@@ -1,0 +1,72 @@
+# Release archives of trmnl-byos and trmnl-render for Linux, which
+# .github/workflows/release.yml builds from a v* tag. Linux only, since
+# builds in a sandbox and the renderer run only there. To try it without
+# publishing anything:
+#
+#   goreleaser release --snapshot --clean
+#
+# docs/development.md says how to cut a release.
+version: 2
+
+# The archives are named for the server, not the repository.
+project_name: trmnl-byos
+
+before:
+  hooks:
+    - go mod verify
+
+builds:
+  - id: trmnl-byos
+    main: ./cmd/trmnl-byos
+    binary: trmnl-byos
+    # The pure-Go SQLite driver, so the binary is static and runs on any
+    # Linux.
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    # The same flags as the Dockerfiles in deploy/. The version has the v
+    # the tag has, as go install's does.
+    ldflags:
+      - -s -w -X github.com/die-net/trmnl-byos-go/internal/version.release=v{{ .Version }}
+    # Files get the commit's time, so the same commit builds the same
+    # archives.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+  - id: trmnl-render
+    main: ./cmd/trmnl-render
+    binary: trmnl-render
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/die-net/trmnl-byos-go/internal/version.release=v{{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+# One archive per platform, holding both binaries and the docs that say
+# how to run them.
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - docs/*.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+release:
+  # A draft, so the notes and assets are reviewed before anyone sees them.
+  draft: true
+  # A run again for the same tag replaces its draft, rather than adding
+  # a second one.
+  replace_existing_draft: true
+  # A tag such as v0.2.0-rc.1 makes a prerelease.
+  prerelease: auto
+
+changelog:
+  use: github-native

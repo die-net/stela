@@ -16,7 +16,7 @@ Setting the admin password and managing API tokens are only on the command line.
 
 ### Running commands
 
-Every command but `proxy` and `doctor` takes `-data DIR`, the server's data directory, which is `data` unless you give another. Give the same directory the server uses. The examples here use `/var/lib/trmnl-byos`, as [setup](setup.md#server-only) does. A command given a directory with no database fails with "no database at PATH: pass the -data directory the server uses", and creates nothing. Only `serve` creates the database, so start it once before you run any other command but `doctor`. In Compose, wait for the server container to start first.
+Every command but `proxy`, `doctor` and `version` takes `-data DIR`, the server's data directory, which is `data` unless you give another. Give the same directory the server uses. The examples here use `/var/lib/trmnl-byos`, as [setup](setup.md#server-only) does. A command given a directory with no database fails with "no database at PATH: pass the -data directory the server uses", and creates nothing. Only `serve` creates the database, so start it once before you run any other command but `doctor`. In Compose, wait for the server container to start first.
 
 In the Compose setup, run each command inside the server's container, where the default data directory is the server's:
 
@@ -29,6 +29,8 @@ To install a recipe from a file, copy the file into the container first with `do
 The command line is a separate process from the server. A change it makes that needs a new render, such as an instance edit, is found at the server's next scheduler check, at most 30 seconds later, and a device shows it at its next wake after the render. A change made in the web UI or the API wakes the scheduler at once. Blocks, calibration, and a device's sleep window, button and double-click settings need no render, and take effect at the device's next wake.
 
 Run `trmnl-byos -h` for the list of commands, `trmnl-byos <command> -h` for a command's subcommands, and `trmnl-byos <command> <subcommand> -h` for a subcommand's flags. Each of them prints its usage and exits 0.
+
+`trmnl-byos version` prints the binary's version, such as `v0.1.0`. A binary built from source prints the Go module version of its commit, or `dev` when Go recorded none. `serve` logs the version at startup.
 
 Put flags before the arguments, as in the examples here. `device set`, `instance set`, `firmware device`, `firmware rollout`, `firmware cancel` and every `playlist` subcommand but `add`, `list` and `remove` also take flags after an argument or between arguments. The [command reference](#command-reference) at the end lists every command.
 
@@ -424,7 +426,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/custom_plugins/
 
 ## Command reference
 
-Every command but `proxy` also takes `-data DIR`. A device is a friendly ID or a MAC.
+Every command but `proxy`, `doctor` and `version` also takes `-data DIR`. A device is a friendly ID or a MAC.
 
 | Command | Usage |
 | --- | --- |
@@ -466,3 +468,4 @@ Every command but `proxy` also takes `-data DIR`. A device is a friendly ID or a
 | `firmware device` | `firmware device [-updates on\|off] [-pin version\|none] <device>` |
 | `firmware rollout` | `firmware rollout -canary <device> <id>` |
 | `firmware cancel` | `firmware cancel <id>` |
+| `version` | `version`, or `--version`. Print the version. |
