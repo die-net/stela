@@ -356,6 +356,61 @@ func TestExitCode(t *testing.T) {
 	}
 }
 
+// TestGroupHelp checks that -h on a command with subcommands prints its
+// usage and succeeds, and that no subcommand, or an unknown one, is still
+// an error.
+func TestGroupHelp(t *testing.T) {
+	t.Parallel()
+	for _, group := range []struct {
+		name string
+		run  func(context.Context, []string, io.Writer) error
+	}{
+		{"device", devices},
+		{"recipe", recipes},
+		{"instance", instances},
+		{"playlist", playlists},
+		{"token", tokens},
+		{"setting", setting},
+		{"firmware", firmwares},
+	} {
+		for _, args := range [][]string{{"-h"}, {"-help"}, {"--help"}} {
+			t.Run(group.name+" "+args[0], func(t *testing.T) {
+				t.Parallel()
+				var out strings.Builder
+				if err := group.run(t.Context(), args, &out); err != nil {
+					t.Errorf("error = %v, want none", err)
+				}
+				if want := "usage: trmnl-byos " + group.name + " <"; !strings.HasPrefix(out.String(), want) {
+					t.Errorf("output = %q, want it to start %q", out.String(), want)
+				}
+			})
+		}
+		for _, args := range [][]string{nil, {"bogus"}} {
+			t.Run(group.name+" "+strings.Join(args, " "), func(t *testing.T) {
+				t.Parallel()
+				var out strings.Builder
+				err := group.run(t.Context(), args, &out)
+				if err == nil || !strings.HasPrefix(err.Error(), "usage: trmnl-byos "+group.name+" <") {
+					t.Errorf("error = %v, want the usage", err)
+				}
+				if out.Len() != 0 {
+					t.Errorf("output = %q, want none", out.String())
+				}
+			})
+		}
+	}
+}
+
+// TestIsHelp checks which arguments ask for help.
+func TestIsHelp(t *testing.T) {
+	t.Parallel()
+	for arg, want := range map[string]bool{"-h": true, "-help": true, "--help": true, "help": false, "-data": false, "": false, "serve": false} {
+		if got := isHelp(arg); got != want {
+			t.Errorf("isHelp(%q) = %v, want %v", arg, got, want)
+		}
+	}
+}
+
 // TestMain runs the build or self-test command when a sandbox doctor's
 // tests start runs the test binary as its command, and the tests
 // otherwise. The sandbox library finds its own runs of the binary itself,

@@ -67,7 +67,7 @@ commands:
   setting    list and change settings: list, set, reset
   firmware   add firmware builds and roll them out: add, list, rollout, cancel, device
 
-Run "trmnl-byos <command> -h" for a command's flags.
+Run "trmnl-byos <command> -h" for a command's flags or subcommands.
 `
 
 func main() {
@@ -79,6 +79,13 @@ func run() int {
 	if len(os.Args) < 2 {
 		fmt.Fprint(os.Stderr, usage)
 		return 2
+	}
+	if isHelp(os.Args[1]) {
+		// Asked for, so on standard output and not a failure.
+		if _, err := fmt.Fprint(os.Stdout, usage); err != nil {
+			return 1
+		}
+		return 0
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

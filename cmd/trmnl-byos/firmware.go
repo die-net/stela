@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -102,27 +101,15 @@ func orNone(s string) string {
 	return s
 }
 
-// splitID takes the first argument as an ID when it is not a flag, so a
-// command reads "rollout 3 -canary ABC123" as well as "rollout -canary
-// ABC123 3". It returns the ID and the arguments left to parse as flags.
-func splitID(args []string) (id string, rest []string) {
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		return args[0], args[1:]
-	}
-	return "", args
-}
-
-// firmwareID parses a firmware ID from the first argument, or from what
-// is left after the flags.
-func firmwareID(first string, fs *flag.FlagSet) (int64, error) {
-	if first == "" && fs.NArg() == 1 {
-		first = fs.Arg(0)
-	} else if first == "" || fs.NArg() != 0 {
+// firmwareID parses a firmware ID from the arguments left after the flags,
+// which must be exactly one.
+func firmwareID(args []string) (int64, error) {
+	if len(args) != 1 {
 		return 0, errors.New("want exactly one firmware ID, from firmware list")
 	}
-	id, err := strconv.ParseInt(first, 10, 64)
+	id, err := strconv.ParseInt(args[0], 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf("%q is not a firmware ID", first)
+		return 0, fmt.Errorf("%q is not a firmware ID", args[0])
 	}
 	return id, nil
 }
@@ -131,11 +118,9 @@ func firmwareRollout(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("firmware rollout", flag.ExitOnError)
 	data := dataFlag(fs)
 	canary := fs.String("canary", "", "friendly ID or MAC of the device that gets the build first")
-	first, rest := splitID(args)
-	_ = fs.Parse(rest) // ExitOnError exits on a parse error.
-	id, err := firmwareID(first, fs)
+	id, err := firmwareID(parseInterspersed(fs, args))
 	if err != nil || *canary == "" {
-		return errors.New("usage: trmnl-byos firmware rollout [-data dir] <id> -canary <friendly ID or MAC>")
+		return errors.New("usage: trmnl-byos firmware rollout [-data dir] -canary <friendly ID or MAC> <id>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -154,9 +139,7 @@ func firmwareRollout(ctx context.Context, args []string, out io.Writer) error {
 func firmwareCancel(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("firmware cancel", flag.ExitOnError)
 	data := dataFlag(fs)
-	first, rest := splitID(args)
-	_ = fs.Parse(rest) // ExitOnError exits on a parse error.
-	id, err := firmwareID(first, fs)
+	id, err := firmwareID(parseInterspersed(fs, args))
 	if err != nil {
 		return fmt.Errorf("usage: trmnl-byos firmware cancel [-data dir] <id>: %w", err)
 	}
@@ -180,14 +163,7 @@ func firmwareDevice(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	updates := fs.String("updates", "", "on lets the device be offered firmware, off stops it; devices start off")
 	pin := fs.String("pin", "", "a version for the device to stay on, or none to clear the pin")
-	first, rest := splitID(args)
-	_ = fs.Parse(rest) // ExitOnError exits on a parse error.
-	name := first
-	if name == "" && fs.NArg() == 1 {
-		name = fs.Arg(0)
-	} else if fs.NArg() != 0 {
-		name = ""
-	}
+	rest := parseInterspersed(fs, args)
 	var c device.Change
 	switch *updates {
 	case "":
@@ -208,7 +184,7 @@ func firmwareDevice(ctx context.Context, args []string, out io.Writer) error {
 		}
 		c.FwPin = &v
 	}
-	if name == "" || (c.UpdatesEnabled == nil && c.FwPin == nil) {
+	if len(rest) != 1 || (c.UpdatesEnabled == nil && c.FwPin == nil) {
 		return errors.New("usage: trmnl-byos firmware device [-data dir] [-updates on|off] [-pin version|none] <friendly ID or MAC>")
 	}
 	client, err := openDB(ctx, *data)
@@ -216,7 +192,7 @@ func firmwareDevice(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	defer client.Close()
-	dev, err := device.Update(ctx, client, name, c)
+	dev, err := device.Update(ctx, client, rest[0], c)
 	if err != nil {
 		return err
 	}

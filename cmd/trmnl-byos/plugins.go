@@ -30,7 +30,15 @@ func recipesDir(data string) string {
 	return filepath.Join(data, "recipes")
 }
 
-// subcommand runs the named subcommand of a command, from cmds.
+// isHelp reports whether arg asks for help, spelled as the flag package
+// does for a command's own flags.
+func isHelp(arg string) bool {
+	return arg == "-h" || arg == "-help" || arg == "--help"
+}
+
+// subcommand runs the named subcommand of a command, from cmds. Asking for
+// help, as "-h", writes the usage to out and succeeds, as a command's own
+// -h does. No subcommand, or one that is not in cmds, is an error.
 func subcommand(ctx context.Context, name string, args []string, out io.Writer,
 	cmds map[string]func(context.Context, []string, io.Writer) error,
 ) error {
@@ -40,7 +48,12 @@ func subcommand(ctx context.Context, name string, args []string, out io.Writer,
 		}
 	}
 	names := slices.Sorted(maps.Keys(cmds))
-	return fmt.Errorf("usage: trmnl-byos %s <%s> [flags]", name, strings.Join(names, "|"))
+	usage := fmt.Sprintf("usage: trmnl-byos %s <%s> [flags]", name, strings.Join(names, "|"))
+	if len(args) > 0 && isHelp(args[0]) {
+		_, err := fmt.Fprintf(out, "%s\n\nRun \"trmnl-byos %s <subcommand> -h\" for a subcommand's flags.\n", usage, name)
+		return err
+	}
+	return errors.New(usage)
 }
 
 func recipes(ctx context.Context, args []string, out io.Writer) error {

@@ -28,7 +28,9 @@ To install a recipe from a file, copy the file into the container first with `do
 
 The command line is a separate process from the server. A change it makes that needs a new render, such as an instance edit, is found at the server's next scheduler check, at most 30 seconds later, and a device shows it at its next wake after the render. A change made in the web UI or the API wakes the scheduler at once. Blocks, calibration, and a device's sleep window, button and double-click settings need no render, and take effect at the device's next wake.
 
-Run `trmnl-byos -h` for the list of commands, and `trmnl-byos <command> <subcommand> -h` for a command's flags. The [command reference](#command-reference) at the end lists every command.
+Run `trmnl-byos -h` for the list of commands, `trmnl-byos <command> -h` for a command's subcommands, and `trmnl-byos <command> <subcommand> -h` for a subcommand's flags. Each of them prints its usage and exits 0.
+
+Put flags before the arguments, as in the examples here. `device set`, `instance set`, `firmware device`, `firmware rollout`, `firmware cancel` and every `playlist` subcommand but `add`, `list` and `remove` also take flags after an argument or between arguments. The [command reference](#command-reference) at the end lists every command.
 
 ## Admin password and signing in
 
@@ -288,13 +290,13 @@ A device installs firmware only when you ask. Only add a build made for the devi
 ```bash
 trmnl-byos firmware add -data /var/lib/trmnl-byos -model xiao_epaper_display -version 1.8.19 FW1.8.19.bin
 trmnl-byos firmware device -data /var/lib/trmnl-byos -updates on ABC123
-trmnl-byos firmware rollout 1 -data /var/lib/trmnl-byos -canary ABC123
+trmnl-byos firmware rollout -data /var/lib/trmnl-byos -canary ABC123 1
 trmnl-byos firmware list -data /var/lib/trmnl-byos
 ```
 
 - `firmware add` takes the app image TRMNL publishes for OTA, the `firmware.bin` of a build, not the merged flash image. It accepts only the models in the chip table in [architecture](architecture.md#firmware-updates). `-version` is the dotted version from the release's file name, and can be left out only when the file itself holds a plain version. Nothing is offered after `add`.
 - `firmware device -updates on|off` and `-pin VERSION` or `-pin none` set which devices may be offered firmware. Every device starts with updates off.
-- `firmware rollout ID -canary DEVICE` offers the build to the canary, which must be a device that could be offered it. Once the canary reports the new version or a newer one, the build is offered to every other device of that model that could be: one with updates on and no pin, not blocked, and on a version from 1.8.17 up that is older than the build.
+- `firmware rollout -canary DEVICE ID` offers the build to the canary, which must be a device that could be offered it. Once the canary reports the new version or a newer one, the build is offered to every other device of that model that could be: one with updates on and no pin, not blocked, and on a version from 1.8.17 up that is older than the build.
 - `firmware cancel ID` stops offering it.
 
 A build is offered to a device at most 3 times. If the canary is offered it 3 times and still does not report the version, `firmware list` shows the rollout as `stalled` and nothing is offered to anyone. The `LAST OFFERED` column is when the canary was last told to install the build. Run `firmware rollout` again, with the same canary to retry or another one, or cancel. A device on firmware older than 1.8.17 is never offered an update, since its `Model` may not name its board. Update it by USB or through TRMNL once.
@@ -462,5 +464,5 @@ Every command but `proxy` also takes `-data DIR`. A device is a friendly ID or a
 | `firmware add` | `firmware add -model model [-version version] <file>` |
 | `firmware list` | `firmware list` |
 | `firmware device` | `firmware device [-updates on\|off] [-pin version\|none] <device>` |
-| `firmware rollout` | `firmware rollout <id> -canary <device>` |
+| `firmware rollout` | `firmware rollout -canary <device> <id>` |
 | `firmware cancel` | `firmware cancel <id>` |
