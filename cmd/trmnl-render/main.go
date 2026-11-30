@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/die-net/trmnl-byos-go/internal/render"
+	"github.com/die-net/trmnl-byos-go/internal/version"
 )
 
 func main() {
@@ -30,7 +31,13 @@ func run() int {
 	trmnlp := fs.String("trmnlp", "/app/bin/trmnlp", "path to the trmnlp command")
 	concurrency := fs.Int("concurrency", 1, "builds to run at once; each takes about 1 GB, and above 1, builds that overlap can read each other's values")
 	timeout := fs.Duration("timeout", 2*time.Minute, "longest one build may take")
+	showVersion := fs.Bool("version", false, "print the version and exit")
 	_ = fs.Parse(os.Args[1:]) // ExitOnError exits on a parse error.
+	if *showVersion {
+		fmt.Println(version.String())
+		return 0
+	}
+	slog.Info("trmnl-render: starting", "version", version.String())
 
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)

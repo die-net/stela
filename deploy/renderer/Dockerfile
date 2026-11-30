@@ -19,7 +19,13 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-RUN CGO_ENABLED=0 go build -trimpath -o /out/trmnl-render ./cmd/trmnl-render
+# The version trmnl-render logs at startup, such as v0.1.0. The release
+# workflow sets it. Without it the binary says dev.
+ARG VERSION=
+# The flags are the ones .goreleaser.yaml builds release archives with.
+RUN CGO_ENABLED=0 go build -trimpath \
+    -ldflags "-s -w -X github.com/die-net/trmnl-byos-go/internal/version.release=${VERSION}" \
+    -o /out/trmnl-render ./cmd/trmnl-render
 
 # Pinned: trmnlp's command line and project layout are its only interface.
 FROM trmnl/trmnlp:v0.34.1

@@ -2,6 +2,8 @@
 /trmnl-byos
 /trmnl-render
 *.test
+# goreleaser's output
+/dist/
 
 # Local state
 *.db

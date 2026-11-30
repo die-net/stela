@@ -13,9 +13,34 @@ Recipes are untrusted code from the internet, so builds are kept apart from ever
 
 ## Getting the server
 
-Prebuilt server binaries will be on the project's GitHub Releases page, starting with v0.1.0. Until then, build it from source with Go (see [development](development.md)), or use the Compose setup below, which builds everything from the repository.
+Each release on the project's [Releases page](https://github.com/die-net/trmnl-byos-go/releases) has an archive for Linux on amd64 and one for arm64. Each holds both binaries, `trmnl-byos` and `trmnl-render`, and these docs. Releases are for Linux only. Elsewhere, build from source with Go (see [development](development.md)). Compose needs no archive, since it runs the release's images (see [Docker Compose](#docker-compose)).
 
-The server binary has no runtime dependencies. Put it anywhere on the machine that will run it, and give it a data directory.
+The examples here use v0.1.0. Use the newest release's version in its place. To download it for amd64, check it, and install it:
+
+```bash
+curl -LO https://github.com/die-net/trmnl-byos-go/releases/download/v0.1.0/trmnl-byos_0.1.0_linux_amd64.tar.gz
+curl -LO https://github.com/die-net/trmnl-byos-go/releases/download/v0.1.0/checksums.txt
+sha256sum --check --ignore-missing checksums.txt
+tar xzf trmnl-byos_0.1.0_linux_amd64.tar.gz trmnl-byos trmnl-render
+sudo install trmnl-byos trmnl-render /usr/local/bin/
+trmnl-byos version
+```
+
+On arm64, use `arm64` in place of `amd64`. `sha256sum` must say `OK` for the archive. Don't install one that fails.
+
+Each archive and image also has a build provenance attestation, which shows that this repository's release workflow built it from the tag. The GitHub CLI checks it:
+
+```bash
+gh attestation verify trmnl-byos_0.1.0_linux_amd64.tar.gz --repo die-net/trmnl-byos-go
+gh attestation verify oci://ghcr.io/die-net/trmnl-byos:v0.1.0 --repo die-net/trmnl-byos-go
+```
+
+Each release also publishes two images on ghcr.io, for linux/amd64 and linux/arm64, tagged with its version, such as `v0.1.0`. There is no `latest` tag.
+
+- `ghcr.io/die-net/trmnl-byos`: the server, which also runs the proxy.
+- `ghcr.io/die-net/trmnl-byos-render`: the renderer (see [The renderer](#the-renderer)).
+
+The server binary has no runtime dependencies. Put it anywhere on the machine that will run it, and give it a data directory. `trmnl-byos version` prints its version, and `serve` logs it at startup.
 
 Recipes need trmnlp and everything trmnlp runs. That is not part of the binary: install it from the host's packages for sandboxed builds (see [Builds in a sandbox on the host](#builds-in-a-sandbox-on-the-host)), or use the renderer's image (see [The renderer](#the-renderer)).
 
@@ -25,7 +50,7 @@ Recipes need trmnlp and everything trmnlp runs. That is not part of the binary: 
 | --- | --- | --- |
 | [Sandbox on the host](#builds-in-a-sandbox-on-the-host) | Yes | A Linux host, the server binary, bubblewrap, and trmnlp with its tools from the host's packages. The simplest way. |
 | [Server only](#server-only) | No | The server binary. |
-| [Docker Compose](#docker-compose) | Yes | Docker with Compose, and a clone of the repository. Ships today in `deploy/`. A stronger boundary. |
+| [Docker Compose](#docker-compose) | Yes | Docker with Compose, and a clone of the repository at a release, for `deploy/compose.yaml`. Runs the release's images. A stronger boundary. |
 | [Renderer under its own user account](#renderer-under-its-own-user-account) | Yes | A Linux host, trmnlp and its dependencies, and a service manager such as systemd. No unit file ships yet. A stronger boundary. |
 
 ### Choosing how builds run
@@ -167,12 +192,12 @@ Without bubblewrap and the build tools, `serve` still runs, and every recipe bui
 
 ## Docker Compose
 
-`deploy/compose.yaml` runs the server, the proxy and the renderer in three containers, built from the repository:
+`deploy/compose.yaml` runs the server, the proxy and the renderer in three containers, from the images of the release it comes from. Clone the repository at that release:
 
 ```bash
-git clone https://github.com/die-net/trmnl-byos-go.git
+git clone --branch v0.1.0 https://github.com/die-net/trmnl-byos-go.git
 cd trmnl-byos-go
-docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml up -d
 ```
 
 Its settings come from the environment, or from `deploy/.env`, which git ignores and which no file in the repository provides:
@@ -182,6 +207,16 @@ PUBLIC_URL=http://192.168.1.10:8080
 TZ=Europe/Zurich
 TRMNL_SECRET_KEY=...
 ```
+
+`TRMNL_BYOS_VERSION` picks another release's images, such as `v0.1.0`. Leave it unset to run the release the checkout is at, which is the release `deploy/compose.yaml` was tested with.
+
+**Building the images yourself.** To run images built from the checkout, such as with a change of your own, add `deploy/compose.build.yaml`. It builds both images from `deploy/server/Dockerfile` and `deploy/renderer/Dockerfile`, and gives them local names, so a build never replaces a published image:
+
+```bash
+docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
+```
+
+Give `up` both files each time, or it goes back to the published images. Every other setting, and everything below, is the same.
 
 Once the server container has started, set the admin password:
 
@@ -209,13 +244,21 @@ docker compose -f deploy/compose.yaml exec renderer python3 -c 'import urllib.re
 
 The first fails to resolve `server`, since the renderer isn't on the server's network. The second fails with a 502 from the proxy, which refuses `server` because it isn't a public address. The third prints 200. After each build the renderer kills every other process of its user, so a command run in its container may be killed if a build ends while it runs.
 
-**Updating.** Run `git pull`, then `docker compose -f deploy/compose.yaml up -d --build`. Schema migrations run when the server starts. The `data` volume holds the database, images, recipes and firmware: back it up. The `cache` volume is the proxy's asset cache.
+**Updating.** Check out the new release's tag, then start it, which pulls its images:
+
+```bash
+git fetch --tags
+git checkout v0.2.0
+docker compose -f deploy/compose.yaml up -d
+```
+
+With images you build yourself, run `git pull` and the `up --build` command above. Schema migrations run when the server starts. The `data` volume holds the database, images, recipes and firmware: back it up. The `cache` volume is the proxy's asset cache.
 
 ## The renderer
 
 ### What it needs
 
-The renderer is the `trmnl-render` shim, from `cmd/trmnl-render`, next to trmnlp. It is the stronger option, with a deployment that gives its isolation. `serve -render-url` sends builds to it instead of to a sandbox. `deploy/renderer/Dockerfile` builds it on the `trmnl/trmnlp:v0.34.1` image, and that image's Dockerfile, in the usetrmnl/trmnlp repository at tag v0.34.1, is the reference list of what trmnlp needs:
+The renderer is the `trmnl-render` shim, from `cmd/trmnl-render`, next to trmnlp. It is the stronger option, with a deployment that gives its isolation. `serve -render-url` sends builds to it instead of to a sandbox. `deploy/renderer/Dockerfile` builds it on the `trmnl/trmnlp:v0.34.1` image, and each release publishes that as `ghcr.io/die-net/trmnl-byos-render`, and that image's Dockerfile, in the usetrmnl/trmnlp repository at tag v0.34.1, is the reference list of what trmnlp needs:
 
 - Ruby 4.0, with trmnlp v0.34.1 and its gems.
 - Firefox ESR and geckodriver, which trmnlp drives to draw each page.
@@ -234,6 +277,7 @@ The trmnlp version is pinned, since its command line and project layout are the 
 | `-trmnlp PATH` | `/app/bin/trmnlp` | The trmnlp command. The default is its path in the trmnlp image. |
 | `-timeout D` | `2m` | The longest one build may take. |
 | `-concurrency N` | 1 | Builds to run at once. Keep it at 1: each build takes about 1 GB, and builds that overlap can read each other's values, secrets included. |
+| `-version` | | Print the version and exit. The shim also logs it at startup. |
 
 It needs `HTTP_PROXY` and `HTTPS_PROXY` set to the proxy's address. It passes them to each build, and adds `localhost`, `127.0.0.1` and `::1` to `NO_PROXY` itself, since trmnlp talks to Firefox over a local connection.
 
@@ -294,12 +338,13 @@ Run the proxy and the server as users other than the renderer's.
 
 ### Running the renderer alone in Docker
 
-To run the renderer's image by itself, build it from the repository root and run it without an init process, since the shim is process 1 and reaps its own children:
+To run the renderer's image by itself, run a release's image without an init process, since the shim is process 1 and reaps its own children:
 
 ```bash
-docker build -f deploy/renderer/Dockerfile -t trmnl-byos-render .
-docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 trmnl-byos-render
+docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 ghcr.io/die-net/trmnl-byos-render:v0.1.0
 ```
+
+Or build it from the repository root with `docker build -f deploy/renderer/Dockerfile -t trmnl-byos-render .`, and run `trmnl-byos-render` the same way.
 
 The shim refuses to start if its user can write anywhere but its scratch directories. The image leaves directories writable that a build could plant files in for later builds to run, so the root file system must be read-only. This command gives the renderer Docker's default network, which reaches the internet and the LAN directly, so it is for development only (see [development](development.md#running-the-renderer)). For real use, give it a network whose only other member is the proxy, as Compose does.
 

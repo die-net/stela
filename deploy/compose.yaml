@@ -1,6 +1,11 @@
-# trmnl-byos with its renderer. From the repository root:
+# trmnl-byos with its renderer, from the images a release publishes on
+# ghcr.io. From the repository root:
 #
-#   docker compose -f deploy/compose.yaml up -d --build
+#   docker compose -f deploy/compose.yaml up -d
+#
+# To build the images from this checkout instead, add compose.build.yaml:
+#
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
 #
 # Settings come from the environment or deploy/.env:
 #
@@ -9,6 +14,10 @@
 #   TZ                the server's time zone, such as Europe/Zurich, which
 #                     recipes render in and schedules are read in
 #   TRMNL_SECRET_KEY  key for secret recipe fields: openssl rand -base64 32
+#   TRMNL_BYOS_VERSION
+#                     the release whose images to run, such as v0.1.0
+#                     (default: the release this file comes from, which
+#                     the release workflow checks)
 #
 # Recipes are untrusted code, so the renderer is on an internal network,
 # render, with no route out. The only other container on it is the proxy,
@@ -27,9 +36,7 @@ name: trmnl-byos
 
 services:
   server:
-    build:
-      context: ..
-      dockerfile: deploy/server/Dockerfile
+    image: ghcr.io/die-net/trmnl-byos:${TRMNL_BYOS_VERSION:-v0.1.0}
     restart: unless-stopped
     command: ["serve", "-render-url", "http://proxy:8081", "-public-url", "${PUBLIC_URL:-}"]
     environment:
@@ -43,9 +50,7 @@ services:
 
   proxy:
     # The server's image, run as its proxy command.
-    build:
-      context: ..
-      dockerfile: deploy/server/Dockerfile
+    image: ghcr.io/die-net/trmnl-byos:${TRMNL_BYOS_VERSION:-v0.1.0}
     restart: unless-stopped
     command: ["proxy", "-listen", ":3128", "-cache", "/srv/cache", "-forward-listen", ":8081", "-forward-to", "renderer:8081"]
     # The proxy is on both networks, so it must not route packets between
@@ -58,9 +63,7 @@ services:
     networks: [default, render]
 
   renderer:
-    build:
-      context: ..
-      dockerfile: deploy/renderer/Dockerfile
+    image: ghcr.io/die-net/trmnl-byos-render:${TRMNL_BYOS_VERSION:-v0.1.0}
     restart: unless-stopped
     # No init: the shim is process 1, and reaps what Firefox leaves behind
     # and what it kills after each build. An init would be a process of the

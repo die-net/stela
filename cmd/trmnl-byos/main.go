@@ -13,6 +13,7 @@
 //	trmnl-byos password   set the admin password for the web UI
 //	trmnl-byos setting    list and change settings, such as the refresh interval
 //	trmnl-byos firmware   add firmware builds and roll them out
+//	trmnl-byos version    print the version
 package main
 
 import (
@@ -48,6 +49,7 @@ import (
 	"github.com/die-net/trmnl-byos-go/internal/renderproxy"
 	"github.com/die-net/trmnl-byos-go/internal/scheduler"
 	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/trmnl-byos-go/internal/version"
 )
 
 const usage = `usage: trmnl-byos <command> [flags]
@@ -66,6 +68,7 @@ commands:
   password   set the admin password for the web UI
   setting    list and change settings: list, set, reset
   firmware   add firmware builds and roll them out: add, list, rollout, cancel, device
+  version    print the version
 
 Run "trmnl-byos <command> -h" for a command's flags or subcommands.
 `
@@ -120,6 +123,9 @@ func run() int {
 		err = setting(ctx, args, os.Stdout)
 	case "firmware":
 		err = firmwares(ctx, args, os.Stdout)
+	case "version", "-version", "--version":
+		fmt.Println(version.String())
+		return 0
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return 2
@@ -223,6 +229,7 @@ func runServer(ctx context.Context, args []string) error {
 	if f.debug {
 		slog.SetLogLoggerLevel(slog.LevelDebug)
 	}
+	slog.Info("starting trmnl-byos", "version", version.String())
 	key, err := secrets.FromEnv()
 	if err != nil {
 		return err
