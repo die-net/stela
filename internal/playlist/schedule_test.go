@@ -8,7 +8,7 @@ import (
 	// The DST cases need America/Los_Angeles on every machine.
 	_ "time/tzdata"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // Nov 13, 2026 is a Friday, so Nov 14 is a Saturday and Nov 15 a Sunday.

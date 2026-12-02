@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
+	"github.com/die-net/stela/internal/db"
 )
 
 // renderOutcome is one build of an instance for a device: a good one if

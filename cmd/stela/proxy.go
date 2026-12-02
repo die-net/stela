@@ -11,8 +11,8 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/renderproxy"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/renderproxy"
 )
 
 // proxy runs the renderer's proxy apart from the server, so the renderer's
@@ -28,7 +28,7 @@ func proxy(ctx context.Context, args []string) error {
 	forwardTo := fs.String("forward-to", "", "the renderer's address, such as renderer:8081, the one place -forward-listen forwards to")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos proxy [-listen addr] [-cache dir] [-forward-listen addr -forward-to host:port]")
+		return errors.New("usage: stela proxy [-listen addr] [-cache dir] [-forward-listen addr -forward-to host:port]")
 	}
 	if (*forwardListen == "") != (*forwardTo == "") {
 		return errors.New("-forward-listen and -forward-to go together")

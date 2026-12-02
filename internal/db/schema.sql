@@ -1,4 +1,4 @@
--- Runtime schema for trmnl-byos-go. sqlc generates queries against this
+-- Runtime schema for Stela. sqlc generates queries against this
 -- file, and Open applies it to a new
 -- database, and migrate.go upgrades an old one. Times are Unix seconds.
 --

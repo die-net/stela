@@ -1,29 +1,29 @@
 # Setup
 
-This guide installs a trmnl-byos server and sets up a first device. Day-to-day use is in the [admin guide](admin.md). How the parts fit together is in [architecture](architecture.md).
+This guide installs a stela server and sets up a first device. Day-to-day use is in the [admin guide](admin.md). How the parts fit together is in [architecture](architecture.md).
 
 ## The parts
 
-- **The server**, `trmnl-byos serve`. One binary with an embedded SQLite database. It answers devices, schedules renders, and serves the web UI and the JSON API. It needs nothing else to show its own screens and update firmware.
+- **The server**, `stela serve`. One binary with an embedded SQLite database. It answers devices, schedules renders, and serves the web UI and the JSON API. It needs nothing else to show its own screens and update firmware.
 - **The build tools**: trmnlp, TRMNL's own plugin tool, which drives Firefox, and what trmnlp runs. They render recipes. By default `serve` runs each build in a sandbox of its own on the same host, so they must be installed there. Builds in a sandbox run only on Linux so far.
-- **The renderer**, `trmnl-render`. The other way to run builds: the tools behind a small HTTP shim, in its own container or under its own user account. `serve -render-url` sends builds to it. It runs only on Linux.
-- **The proxy**, `trmnl-byos proxy`. A renderer's only way to the internet. It refuses private addresses, and caches the TRMNL framework's assets, Google Fonts and Highcharts. It is the same binary as the server. Sandboxed builds get the same proxy inside `serve`, so they need no separate one.
+- **The renderer**, `stela render`. The other way to run builds: the tools behind a small HTTP shim, in its own container or under its own user account. `serve -render-url` sends builds to it. It runs only on Linux.
+- **The proxy**, `stela proxy`. A renderer's only way to the internet. It refuses private addresses, and caches the TRMNL framework's assets, Google Fonts and Highcharts. It is the same binary as the server. Sandboxed builds get the same proxy inside `serve`, so they need no separate one.
 
 Recipes are untrusted code from the internet, so builds are kept apart from everything else. A build never gets the database, the secrets key or the data directory, and it can reach nothing but the proxy. A sandbox, Compose and a separate user account each give it those properties, and differ in how strongly (see [Choosing how builds run](#choosing-how-builds-run)). Any other way must give them too (see [What every deployment must give it](#what-every-deployment-must-give-it)). Docker is one way, not the only one. The standalone `docker run` below does not give them, and is for development only.
 
 ## Getting the server
 
-Each release on the project's [Releases page](https://github.com/die-net/trmnl-byos-go/releases) has an archive for Linux on amd64 and one for arm64. Each holds both binaries, `trmnl-byos` and `trmnl-render`, and these docs. Releases are for Linux only. Elsewhere, build from source with Go (see [development](development.md)). Compose needs no archive, since it runs the release's images (see [Docker Compose](#docker-compose)).
+Each release on the project's [Releases page](https://github.com/die-net/stela/releases) has an archive for Linux on amd64 and one for arm64. Each holds the `stela` binary, which is also the renderer, and these docs. Releases are for Linux only. Elsewhere, build from source with Go (see [development](development.md)). Compose needs no archive, since it runs the release's images (see [Docker Compose](#docker-compose)).
 
 The examples here use v0.1.0. Use the newest release's version in its place. To download it for amd64, check it, and install it:
 
 ```bash
-curl -LO https://github.com/die-net/trmnl-byos-go/releases/download/v0.1.0/trmnl-byos_0.1.0_linux_amd64.tar.gz
-curl -LO https://github.com/die-net/trmnl-byos-go/releases/download/v0.1.0/checksums.txt
+curl -LO https://github.com/die-net/stela/releases/download/v0.1.0/stela_0.1.0_linux_amd64.tar.gz
+curl -LO https://github.com/die-net/stela/releases/download/v0.1.0/checksums.txt
 sha256sum --check --ignore-missing checksums.txt
-tar xzf trmnl-byos_0.1.0_linux_amd64.tar.gz trmnl-byos trmnl-render
-sudo install trmnl-byos trmnl-render /usr/local/bin/
-trmnl-byos version
+tar xzf stela_0.1.0_linux_amd64.tar.gz stela
+sudo install stela /usr/local/bin/
+stela version
 ```
 
 On arm64, use `arm64` in place of `amd64`. `sha256sum` must say `OK` for the archive. Don't install one that fails.
@@ -31,16 +31,16 @@ On arm64, use `arm64` in place of `amd64`. `sha256sum` must say `OK` for the arc
 Each archive and image also has a build provenance attestation, which shows that this repository's release workflow built it from the tag. The GitHub CLI checks it:
 
 ```bash
-gh attestation verify trmnl-byos_0.1.0_linux_amd64.tar.gz --repo die-net/trmnl-byos-go
-gh attestation verify oci://ghcr.io/die-net/trmnl-byos:v0.1.0 --repo die-net/trmnl-byos-go
+gh attestation verify stela_0.1.0_linux_amd64.tar.gz --repo die-net/stela
+gh attestation verify oci://ghcr.io/die-net/stela:v0.1.0 --repo die-net/stela
 ```
 
 Each release also publishes two images on ghcr.io, for linux/amd64 and linux/arm64, tagged with its version, such as `v0.1.0`. There is no `latest` tag.
 
-- `ghcr.io/die-net/trmnl-byos`: the server, which also runs the proxy.
-- `ghcr.io/die-net/trmnl-byos-render`: the renderer (see [The renderer](#the-renderer)).
+- `ghcr.io/die-net/stela`: the server, which also runs the proxy.
+- `ghcr.io/die-net/stela-render`: the renderer (see [The renderer](#the-renderer)).
 
-The server binary has no runtime dependencies. Put it anywhere on the machine that will run it, and give it a data directory. `trmnl-byos version` prints its version, and `serve` logs it at startup.
+The server binary has no runtime dependencies. Put it anywhere on the machine that will run it, and give it a data directory. `stela version` prints its version, and `serve` logs it at startup.
 
 Recipes need trmnlp and everything trmnlp runs. That is not part of the binary: install it from the host's packages for sandboxed builds (see [Builds in a sandbox on the host](#builds-in-a-sandbox-on-the-host)), or use the renderer's image (see [The renderer](#the-renderer)).
 
@@ -85,14 +85,14 @@ Pick Compose or a separate user when the server holds anything you would not wan
 | `-cache DIR` | `cache` in the data directory | The asset cache. Sandboxed builds' proxy uses it, and so does `-proxy-listen`. |
 | `-debug` | off | Log at debug level, including each device request's headers, without its token. |
 
-A sandboxed build gets at most 2 minutes, the same as `trmnl-render`'s default `-timeout`. There is no flag for it. [`trmnl-byos doctor`](admin.md#checking-the-server-with-doctor) takes the same flags.
+A sandboxed build gets at most 2 minutes, the same as `stela render`'s default `-timeout`. There is no flag for it. [`stela doctor`](admin.md#checking-the-server-with-doctor) takes the same flags.
 
 And these environment variables:
 
 | Variable | Meaning |
 | --- | --- |
 | `TZ` | The server's time zone, such as `Europe/Zurich`. Recipes render in it and schedules are read in it, unless a device sets its own. UTC when unset. The server refuses to start on a name it does not know. |
-| `TRMNL_SECRET_KEY` | The key that encrypts secret recipe fields: 32 random bytes in base64, from `openssl rand -base64 32`. The server runs without it, but refuses to store a secret value until it is set. If you lose or change it, the stored secrets cannot be read, and each instance that has them must be created again. Keep it out of any file a sandboxed build could read: a file that holds it, such as a systemd `EnvironmentFile=`, must be readable only by root, which is how systemd reads it. |
+| `STELA_SECRET_KEY` | The key that encrypts secret recipe fields: 32 random bytes in base64, from `openssl rand -base64 32`. The server runs without it, but refuses to store a secret value until it is set. If you lose or change it, the stored secrets cannot be read, and each instance that has them must be created again. Keep it out of any file a sandboxed build could read: a file that holds it, such as a systemd `EnvironmentFile=`, must be readable only by root, which is how systemd reads it. |
 
 Back up the data directory. Its `cache` directory, the asset cache, may be left out of a backup, and can be deleted at any time: it costs only fetching the assets again. It can grow to 2 GB.
 
@@ -111,12 +111,12 @@ This is the simplest way to run recipes. `serve` with no `-render-url` runs each
    - Xvfb. Each build starts its own display, since a page that draws with WebGL, as map recipes do, came out blank without one.
    - Node, Python and PHP, only for recipes whose transforms are in those languages.
    - Fonts, such as DejaVu, Inter and Noto.
-3. Check the host: `trmnl-byos doctor -data /var/lib/trmnl-byos`. It names each missing tool or restriction and how to fix it.
-4. Run it: `trmnl-byos serve -data /var/lib/trmnl-byos`, as a user of its own, under the service manager you use. Then set the admin password: `trmnl-byos password -data /var/lib/trmnl-byos`.
+3. Check the host: `stela doctor -data /var/lib/stela`. It names each missing tool or restriction and how to fix it.
+4. Run it: `stela serve -data /var/lib/stela`, as a user of its own, under the service manager you use. Then set the admin password: `stela password -data /var/lib/stela`.
 
-At startup `serve` logs `render: each build runs in a sandbox` with the backend, or a warning that builds cannot start until the host is fixed, which says to run `trmnl-byos doctor`.
+At startup `serve` logs `render: each build runs in a sandbox` with the backend, or a warning that builds cannot start until the host is fixed, which says to run `stela doctor`.
 
-**Ubuntu 24.04 and later.** They restrict unprivileged user namespaces with AppArmor, and Ubuntu 26.04's own profile for bubblewrap takes the capabilities a sandbox needs from what bubblewrap starts, so builds cannot start until the `trmnl-byos` binary has an AppArmor profile of its own. `trmnl-byos doctor` prints the profile for the binary's own path, and the commands that load it. The profile lets the binary, and every program it starts, make user namespaces and use capabilities in them, and keeps them out of stricter profiles of their own. It grants nothing to any other program.
+**Ubuntu 24.04 and later.** They restrict unprivileged user namespaces with AppArmor, and Ubuntu 26.04's own profile for bubblewrap takes the capabilities a sandbox needs from what bubblewrap starts, so builds cannot start until the `stela` binary has an AppArmor profile of its own. `stela doctor` prints the profile for the binary's own path, and the commands that load it. The profile lets the binary, and every program it starts, make user namespaces and use capabilities in them, and keeps them out of stricter profiles of their own. It grants nothing to any other program.
 
 **Where the tools can be.** `serve` looks for each tool on its own `PATH`, at its first build, and again at each build until it finds all the required ones, so installing a tool later needs no restart. A tool under `/usr`, `/bin`, `/sbin`, `/lib*`, `/etc`, `/opt` or `/nix` is already visible to a build. For one anywhere else, the sandbox shows it read-only:
 
@@ -124,11 +124,11 @@ At startup `serve` logs `render: each build runs in a sandbox` with the backend,
 - Linuxbrew: the whole `/home/linuxbrew/.linuxbrew`, but for its `var`, where its services keep their data.
 - Anything else: only the tool's own file, never the directory around it, since that could be a person's home with their credentials.
 
-Ruby's gem path is shown too, and `/var/cache/fontconfig`, unless a directory of it could show a person's credentials: a home, or a directory inside one that is not named by a Ruby version, such as `~/.gem`, where RubyGems keeps its push key. Builds then cannot start, and `trmnl-byos doctor` says which. Install gems system-wide, or where RubyGems puts them by default, `~/.local/share/gem/ruby/VERSION`. Prefer system-wide installs. rbenv's shims do not work, since they run rbenv from `~/.rbenv`: put the version's `bin` directory on `PATH` instead. A snap-packaged Firefox cannot run in the sandbox.
+Ruby's gem path is shown too, and `/var/cache/fontconfig`, unless a directory of it could show a person's credentials: a home, or a directory inside one that is not named by a Ruby version, such as `~/.gem`, where RubyGems keeps its push key. Builds then cannot start, and `stela doctor` says which. Install gems system-wide, or where RubyGems puts them by default, `~/.local/share/gem/ruby/VERSION`. Prefer system-wide installs. rbenv's shims do not work, since they run rbenv from `~/.rbenv`: put the version's `bin` directory on `PATH` instead. A snap-packaged Firefox cannot run in the sandbox.
 
 **What can go wrong.** If the sandbox cannot start, because bubblewrap is missing, the AppArmor restriction above is in the way, user namespaces are off, a required tool is missing or `-render-cgroup` is unusable, `serve` still starts and keeps serving the last good screens. Each build fails as a renderer outage, retried after 2 seconds doubling to 30, and nothing is recorded against the instance. The error and the instance's page in the web UI say "Builds cannot start", with the reason. A host that gets fixed needs no restart.
 
-The sandbox cannot run inside default Docker or Podman, or inside a hardened systemd unit (`RestrictNamespaces=`, or `SystemCallFilter=` without `@mount`), since they refuse the namespace and mount calls bubblewrap makes. `trmnl-byos doctor` names the fix.
+The sandbox cannot run inside default Docker or Podman, or inside a hardened systemd unit (`RestrictNamespaces=`, or `SystemCallFilter=` without `@mount`), since they refuse the namespace and mount calls bubblewrap makes. `stela doctor` names the fix.
 
 Builds in a sandbox share nothing, so two at once are safe. The scheduler still sends one at a time.
 
@@ -145,7 +145,7 @@ Compose and a separate user account enforce more than the sandbox does:
 
 With `-render-cgroup DIR`, each build gets a child cgroup with a hard memory limit of `-render-memory` and no swap, 1024 processes and a kill of the whole group on an out-of-memory. After the build the server kills whatever is left in it and removes it. A build the kernel kills for memory fails with "the build used over N MiB of memory".
 
-`DIR` must be a cgroup v2 directory the server may write to, as an absolute path. Under systemd, give the unit `Delegate=yes`, and `DelegateSubgroup=` too, such as `DelegateSubgroup=server`, so the server runs in a subgroup and not in the delegated cgroup itself. The kernel refuses to enable controllers in a cgroup that has processes. Then `-render-cgroup` is the unit's own cgroup path under `/sys/fs/cgroup`, such as `/sys/fs/cgroup/system.slice/trmnl-byos.service`. `trmnl-byos doctor` makes and removes a child cgroup to show that it works. The unit below has these lines.
+`DIR` must be a cgroup v2 directory the server may write to, as an absolute path. Under systemd, give the unit `Delegate=yes`, and `DelegateSubgroup=` too, such as `DelegateSubgroup=server`, so the server runs in a subgroup and not in the delegated cgroup itself. The kernel refuses to enable controllers in a cgroup that has processes. Then `-render-cgroup` is the unit's own cgroup path under `/sys/fs/cgroup`, such as `/sys/fs/cgroup/system.slice/stela.service`. `stela doctor` makes and removes a child cgroup to show that it works. The unit below has these lines.
 
 ### Running under systemd
 
@@ -153,13 +153,13 @@ No unit file ships. This one runs `serve` with sandboxed builds, as a user of it
 
 ```ini
 [Unit]
-Description=trmnl-byos
+Description=stela
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=trmnl-byos
-ExecStart=/usr/local/bin/trmnl-byos serve -data /var/lib/trmnl-byos
+User=stela
+ExecStart=/usr/local/bin/stela serve -data /var/lib/stela
 Restart=always
 OOMPolicy=continue
 
@@ -167,14 +167,14 @@ OOMPolicy=continue
 WantedBy=multi-user.target
 ```
 
-`OOMPolicy=continue` matters. By default systemd stops the whole unit when the kernel kills any process in it for memory, as it may a build's Firefox, which would take the server down with it. With `continue`, the server keeps running and that build fails. Without `-render-cgroup`, `trmnl-byos doctor` warns about this as `build.oom`.
+`OOMPolicy=continue` matters. By default systemd stops the whole unit when the kernel kills any process in it for memory, as it may a build's Firefox, which would take the server down with it. With `continue`, the server keeps running and that build fails. Without `-render-cgroup`, `stela doctor` warns about this as `build.oom`.
 
 The better setup gives each build a hard memory limit of its own, so an out-of-memory kill stays inside that build's cgroup and the server and other builds are not touched. Add these lines to `[Service]`, and replace its `ExecStart` with this one, which adds the flag:
 
 ```ini
 Delegate=yes
 DelegateSubgroup=server
-ExecStart=/usr/local/bin/trmnl-byos serve -data /var/lib/trmnl-byos -render-cgroup /sys/fs/cgroup/system.slice/trmnl-byos.service
+ExecStart=/usr/local/bin/stela serve -data /var/lib/stela -render-cgroup /sys/fs/cgroup/system.slice/stela.service
 ```
 
 If the server does stop during a build, whatever the cause, a planned restart included, the build is recorded as a failure when the server starts again, with the error "the server stopped during this build, which the build may have caused". It waits out its retry backoff and does not run again at once. After a planned restart that error on one instance is expected, and its next build clears it: systemd stops a unit the same way after an out-of-memory kill, so the server cannot tell the two apart. A build that does take the server down waits longer each time, since the backoff doubles, so the server keeps running between tries rather than hitting systemd's start limit.
@@ -182,8 +182,8 @@ If the server does stop during a build, whatever the cause, a planned restart in
 ## Server only
 
 ```bash
-trmnl-byos serve -data /var/lib/trmnl-byos -listen :8080
-trmnl-byos password -data /var/lib/trmnl-byos
+stela serve -data /var/lib/stela -listen :8080
+stela password -data /var/lib/stela
 ```
 
 Run `serve` under the service manager you use, as a user of its own. It creates the data directory and the database when it first starts, and every other command needs it to have started once, or fails with "no database". Then set the admin password, and go on to [First device](#first-device).
@@ -195,8 +195,8 @@ Without bubblewrap and the build tools, `serve` still runs, and every recipe bui
 `deploy/compose.yaml` runs the server, the proxy and the renderer in three containers, from the images of the release it comes from. Clone the repository at that release:
 
 ```bash
-git clone --branch v0.1.0 https://github.com/die-net/trmnl-byos-go.git
-cd trmnl-byos-go
+git clone --branch v0.1.0 https://github.com/die-net/stela.git
+cd stela
 docker compose -f deploy/compose.yaml up -d
 ```
 
@@ -205,10 +205,10 @@ Its settings come from the environment, or from `deploy/.env`, which git ignores
 ```
 PUBLIC_URL=http://192.168.1.10:8080
 TZ=Europe/Zurich
-TRMNL_SECRET_KEY=...
+STELA_SECRET_KEY=...
 ```
 
-`TRMNL_BYOS_VERSION` picks another release's images, such as `v0.1.0`. Leave it unset to run the release the checkout is at, which is the release `deploy/compose.yaml` was tested with.
+`STELA_VERSION` picks another release's images, such as `v0.1.0`. Leave it unset to run the release the checkout is at, which is the release `deploy/compose.yaml` was tested with.
 
 **Building the images yourself.** To run images built from the checkout, such as with a change of your own, add `deploy/compose.build.yaml`. It builds both images from `deploy/server/Dockerfile` and `deploy/renderer/Dockerfile`, and gives them local names, so a build never replaces a published image:
 
@@ -221,10 +221,10 @@ Give `up` both files each time, or it goes back to the published images. Every o
 Once the server container has started, set the admin password:
 
 ```bash
-docker compose -f deploy/compose.yaml exec server trmnl-byos password
+docker compose -f deploy/compose.yaml exec server stela password
 ```
 
-The web UI and devices use port 8080. Run any other command the same way, with `docker compose -f deploy/compose.yaml exec server trmnl-byos ...`.
+The web UI and devices use port 8080. Run any other command the same way, with `docker compose -f deploy/compose.yaml exec server stela ...`.
 
 **What it gives the renderer.**
 
@@ -258,7 +258,7 @@ With images you build yourself, run `git pull` and the `up --build` command abov
 
 ### What it needs
 
-The renderer is the `trmnl-render` shim, from `cmd/trmnl-render`, next to trmnlp. It is the stronger option, with a deployment that gives its isolation. `serve -render-url` sends builds to it instead of to a sandbox. `deploy/renderer/Dockerfile` builds it on the `trmnl/trmnlp:v0.34.1` image, and each release publishes that as `ghcr.io/die-net/trmnl-byos-render`, and that image's Dockerfile, in the usetrmnl/trmnlp repository at tag v0.34.1, is the reference list of what trmnlp needs:
+The renderer is the `stela render` shim, the server's own binary run as the renderer, next to trmnlp. It is the stronger option, with a deployment that gives its isolation. `serve -render-url` sends builds to it instead of to a sandbox. `deploy/renderer/Dockerfile` builds it on the `trmnl/trmnlp:v0.34.1` image, and each release publishes that as `ghcr.io/die-net/stela-render`, and that image's Dockerfile, in the usetrmnl/trmnlp repository at tag v0.34.1, is the reference list of what trmnlp needs:
 
 - Ruby 4.0, with trmnlp v0.34.1 and its gems.
 - Firefox ESR and geckodriver, which trmnlp drives to draw each page.
@@ -269,7 +269,7 @@ The renderer is the `trmnl-render` shim, from `cmd/trmnl-render`, next to trmnlp
 
 The trmnlp version is pinned, since its command line and project layout are the only interface the shim has. Use v0.34.1.
 
-`trmnl-render` takes these flags:
+`stela render` takes these flags:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
@@ -277,7 +277,6 @@ The trmnlp version is pinned, since its command line and project layout are the 
 | `-trmnlp PATH` | `/app/bin/trmnlp` | The trmnlp command. The default is its path in the trmnlp image. |
 | `-timeout D` | `2m` | The longest one build may take. |
 | `-concurrency N` | 1 | Builds to run at once. Keep it at 1: each build takes about 1 GB, and builds that overlap can read each other's values, secrets included. |
-| `-version` | | Print the version and exit. The shim also logs it at startup. |
 
 It needs `HTTP_PROXY` and `HTTPS_PROXY` set to the proxy's address. It passes them to each build, and adds `localhost`, `127.0.0.1` and `::1` to `NO_PROXY` itself, since trmnlp talks to Firefox over a local connection.
 
@@ -286,7 +285,7 @@ It needs `HTTP_PROXY` and `HTTPS_PROXY` set to the proxy's address. It passes th
 Run the proxy on its own:
 
 ```bash
-trmnl-byos proxy -listen :3128 -cache /var/cache/trmnl-byos
+stela proxy -listen :3128 -cache /var/cache/stela
 ```
 
 Or run it inside the server's process with `serve -proxy-listen :3128`. Sandboxed builds need neither. A server with `-render-url` and no `-proxy-listen` says at startup that the proxy must run apart. It never starts one on its own.
@@ -341,10 +340,10 @@ Run the proxy and the server as users other than the renderer's.
 To run the renderer's image by itself, run a release's image without an init process, since the shim is process 1 and reaps its own children:
 
 ```bash
-docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 ghcr.io/die-net/trmnl-byos-render:v0.1.0
+docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 ghcr.io/die-net/stela-render:v0.1.0
 ```
 
-Or build it from the repository root with `docker build -f deploy/renderer/Dockerfile -t trmnl-byos-render .`, and run `trmnl-byos-render` the same way.
+Or build it from the repository root with `docker build -f deploy/renderer/Dockerfile -t stela-render .`, and run `stela-render` the same way.
 
 The shim refuses to start if its user can write anywhere but its scratch directories. The image leaves directories writable that a build could plant files in for later builds to run, so the root file system must be read-only. This command gives the renderer Docker's default network, which reaches the internet and the LAN directly, so it is for development only (see [development](development.md#running-the-renderer)). For real use, give it a network whose only other member is the proxy, as Compose does.
 
@@ -353,13 +352,13 @@ The shim refuses to start if its user can write anywhere but its scratch directo
 A device registers only while the server's join window is open, so open it first, for 10 minutes by default. Give each command here the same `-data` directory as `serve`. A command given another one fails with "no database" rather than making an empty one:
 
 ```bash
-trmnl-byos join -data /var/lib/trmnl-byos -for 10m
+stela join -data /var/lib/stela -for 10m
 ```
 
 With Compose, run commands inside the server's container, where the default directory is the server's:
 
 ```bash
-docker compose -f deploy/compose.yaml exec server trmnl-byos join -for 10m
+docker compose -f deploy/compose.yaml exec server stela join -for 10m
 ```
 
 The Devices page of the web UI has the same control. Then point the device at the server from its own setup portal. These steps are from TRMNL's firmware source, and match TRMNL's help article on connecting a device to a self-hosted server:
@@ -373,6 +372,6 @@ The device then calls the server's `/api/setup`. While the join window is open, 
 
 If the join window was closed, the device shows "Not registered" with its MAC, and tries again every 5 minutes. Open the window, and it registers at its next try.
 
-`trmnl-byos device list -data /var/lib/trmnl-byos` shows the new device, and so does the Devices page. From here, the [admin guide](admin.md) covers naming the device, installing recipes and building its playlist.
+`stela device list -data /var/lib/stela` shows the new device, and so does the Devices page. From here, the [admin guide](admin.md) covers naming the device, installing recipes and building its playlist.
 
 A device that later loses its credentials, after a Wi-Fi reset for example, needs the join window open again to re-pair. It keeps its friendly ID and settings.

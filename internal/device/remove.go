@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // ErrNotBlocked means an unblock named a MAC that is not blocked.

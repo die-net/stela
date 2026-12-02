@@ -17,12 +17,12 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 // recipesDir is where recipes are installed under the data directory.
@@ -48,9 +48,9 @@ func subcommand(ctx context.Context, name string, args []string, out io.Writer,
 		}
 	}
 	names := slices.Sorted(maps.Keys(cmds))
-	usage := fmt.Sprintf("usage: trmnl-byos %s <%s> [flags]", name, strings.Join(names, "|"))
+	usage := fmt.Sprintf("usage: stela %s <%s> [flags]", name, strings.Join(names, "|"))
 	if len(args) > 0 && isHelp(args[0]) {
-		_, err := fmt.Fprintf(out, "%s\n\nRun \"trmnl-byos %s <subcommand> -h\" for a subcommand's flags.\n", usage, name)
+		_, err := fmt.Fprintf(out, "%s\n\nRun \"stela %s <subcommand> -h\" for a subcommand's flags.\n", usage, name)
 		return err
 	}
 	return errors.New(usage)
@@ -69,7 +69,7 @@ func recipeAdd(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 1 {
-		return errors.New("usage: trmnl-byos recipe add [-data dir] <recipe directory or zip>")
+		return errors.New("usage: stela recipe add [-data dir] <recipe directory or zip>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -91,7 +91,7 @@ func recipeAdd(ctx context.Context, args []string, out io.Writer) error {
 // recipeReplace replaces the files of an installed recipe, from the given
 // path or else from the path it was installed from.
 func recipeReplace(ctx context.Context, args []string, out io.Writer) error {
-	const usage = "usage: trmnl-byos recipe replace [-data dir] <id> [<recipe directory or zip>]"
+	const usage = "usage: stela recipe replace [-data dir] <id> [<recipe directory or zip>]"
 	fs := flag.NewFlagSet("recipe replace", flag.ExitOnError)
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
@@ -355,7 +355,7 @@ func instanceAdd(ctx context.Context, args []string, stdin io.Reader, out io.Wri
 	fs.Var(&files, "field-file", "custom field value read from a file as keyname=path, or from stdin for -, which only one may be; one trailing newline is dropped. Repeat as for -field")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if *recipeID == 0 || fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos instance add [-data dir] -recipe ID [-name name] [-palette id] [-field k=v ...] [-field-file k=path ...] [-secret k ...]")
+		return errors.New("usage: stela instance add [-data dir] -recipe ID [-name name] [-palette id] [-field k=v ...] [-field-file k=path ...] [-secret k ...]")
 	}
 	marked, err := marks(secret, nil)
 	if err != nil {
@@ -431,7 +431,7 @@ func instanceSet(ctx context.Context, args []string, stdin io.Reader, out io.Wri
 	fs.Var(&secret, "secret", "name of a text field to mark secret, which moves its value into the encrypted fields; repeat for each. A value shorter than 6 characters cannot be secret")
 	fs.Var(&plain, "plain", "name of a field marked secret to unmark; repeat for each. A secret is never shown back, so a field with a value needs a new one with -field or -field-file, or -clear. A password field is always secret")
 	rest := parseInterspersed(fs, args)
-	usage := errors.New("usage: trmnl-byos instance set [-data dir] <instance ID> [-name name] [-palette id] [-field k=v ...] [-field-file k=path ...] [-clear k ...] [-secret k ...] [-plain k ...]")
+	usage := errors.New("usage: stela instance set [-data dir] <instance ID> [-name name] [-palette id] [-field k=v ...] [-field-file k=path ...] [-clear k ...] [-secret k ...] [-plain k ...]")
 	if len(rest) != 1 {
 		return usage
 	}
@@ -496,7 +496,7 @@ func removeByID(ctx context.Context, args []string, out io.Writer, name, noun st
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	id, err := strconv.ParseInt(fs.Arg(0), 10, 64)
 	if fs.NArg() != 1 || err != nil {
-		return fmt.Errorf("usage: trmnl-byos %s [-data dir] <%s ID>", name, noun)
+		return fmt.Errorf("usage: stela %s [-data dir] <%s ID>", name, noun)
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -536,7 +536,7 @@ func playlistAdd(ctx context.Context, args []string, out io.Writer) error {
 	duration := fs.Duration("duration", playlist.DefaultDuration, "how long the item shows; 0 shows it until a button press")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if *instanceID == 0 || (*deviceID == "" && *name == "") || fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos playlist add [-data dir] -instance ID [-device ID] [-playlist name] [-duration d]")
+		return errors.New("usage: stela playlist add [-data dir] -instance ID [-device ID] [-playlist name] [-duration d]")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -653,7 +653,7 @@ func playlistMove(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("playlist move", flag.ExitOnError)
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
-	usage := errors.New("usage: trmnl-byos playlist move [-data dir] <item ID> <index>")
+	usage := errors.New("usage: stela playlist move [-data dir] <item ID> <index>")
 	if len(rest) != 2 {
 		return usage
 	}
@@ -684,7 +684,7 @@ func playlistSet(ctx context.Context, args []string, out io.Writer) error {
 	hidden := fs.Bool("hidden", false, "never show the item, or -hidden=false to show it again")
 	sched := addScheduleFlags(fs)
 	rest := parseInterspersed(fs, args)
-	usage := errors.New("usage: trmnl-byos playlist set [-data dir] <item ID> [-duration d] [-hidden=bool] [-days d,d] [-window HH:MM-HH:MM|all] [-from date] [-until date]")
+	usage := errors.New("usage: stela playlist set [-data dir] <item ID> [-duration d] [-hidden=bool] [-days d,d] [-window HH:MM-HH:MM|all] [-from date] [-until date]")
 	if len(rest) != 1 {
 		return usage
 	}
@@ -728,7 +728,7 @@ func playlistSchedule(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	sched := addScheduleFlags(fs)
 	rest := parseInterspersed(fs, args)
-	usage := errors.New("usage: trmnl-byos playlist schedule [-data dir] <playlist name> [-days d,d] [-window HH:MM-HH:MM|all] [-from date] [-until date]")
+	usage := errors.New("usage: stela playlist schedule [-data dir] <playlist name> [-days d,d] [-window HH:MM-HH:MM|all] [-from date] [-until date]")
 	zone, err := serverZone()
 	if err != nil {
 		return err
@@ -757,7 +757,7 @@ func playlistCreate(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
 	if len(rest) != 1 {
-		return errors.New("usage: trmnl-byos playlist create [-data dir] <playlist name>")
+		return errors.New("usage: stela playlist create [-data dir] <playlist name>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -777,7 +777,7 @@ func playlistRename(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
 	if len(rest) != 2 {
-		return errors.New("usage: trmnl-byos playlist rename [-data dir] <playlist name> <new name>")
+		return errors.New("usage: stela playlist rename [-data dir] <playlist name> <new name>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -796,7 +796,7 @@ func playlistDelete(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
 	if len(rest) != 1 {
-		return errors.New("usage: trmnl-byos playlist delete [-data dir] <playlist name>")
+		return errors.New("usage: stela playlist delete [-data dir] <playlist name>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -820,7 +820,7 @@ func playlistDeviceCommand(ctx context.Context, name string, args []string, out 
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
 	if len(rest) != 2 {
-		return fmt.Errorf("usage: trmnl-byos playlist %s [-data dir] <playlist name> <device>", name)
+		return fmt.Errorf("usage: stela playlist %s [-data dir] <playlist name> <device>", name)
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -842,7 +842,7 @@ func playlistOrder(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("playlist order", flag.ExitOnError)
 	data := dataFlag(fs)
 	rest := parseInterspersed(fs, args)
-	usage := errors.New("usage: trmnl-byos playlist order [-data dir] <playlist name> <device> <from> <to>")
+	usage := errors.New("usage: stela playlist order [-data dir] <playlist name> <device> <from> <to>")
 	if len(rest) != 4 {
 		return usage
 	}

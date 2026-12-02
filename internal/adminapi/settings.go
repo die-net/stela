@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // settingsJSON is the settings that can be changed while the server runs,

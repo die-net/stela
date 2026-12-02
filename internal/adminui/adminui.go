@@ -16,10 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminauth"
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/adminauth"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 //go:embed templates static
@@ -342,7 +342,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		http.SetCookie(w, adminauth.NewCookie(token, s.secure(r)))
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	case errors.Is(err, adminauth.ErrNoPassword):
-		s.render(w, r, http.StatusUnauthorized, "login", &pageData{Error: "No admin password is set. Run trmnl-byos password on the server."})
+		s.render(w, r, http.StatusUnauthorized, "login", &pageData{Error: "No admin password is set. Run stela password on the server."})
 	case errors.Is(err, adminauth.ErrWrongPassword):
 		s.render(w, r, http.StatusUnauthorized, "login", &pageData{Error: "Wrong password."})
 	case requestEnded(r, "sign in", err):

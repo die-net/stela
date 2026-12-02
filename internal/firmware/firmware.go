@@ -19,9 +19,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // Errors from the catalog, each of an errkind kind and wrapped with detail.

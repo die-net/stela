@@ -77,7 +77,7 @@ func TestParseStatus(t *testing.T) {
 //
 //nolint:gochecknoinits // Only an init function runs on the main thread for certain.
 func init() {
-	if os.Getenv("TRMNL_TEST_LEFTOVER") == "ghost" {
+	if os.Getenv("STELA_TEST_LEFTOVER") == "ghost" {
 		runtime.LockOSThread()
 	}
 }
@@ -111,7 +111,7 @@ func TestGhostListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	ghost := exec.CommandContext(t.Context(), self) //nolint:gosec // G204: the test binary itself.
-	ghost.Env = append(os.Environ(), "TRMNL_TEST_LEFTOVER=ghost")
+	ghost.Env = append(os.Environ(), "STELA_TEST_LEFTOVER=ghost")
 	if err := ghost.Start(); err != nil {
 		t.Fatal(err)
 	}

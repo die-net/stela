@@ -169,7 +169,7 @@ func (s *Sandbox) RemoveLeftovers() error {
 // writes, and calls png for each layout's PNG as it streams back. Its
 // result and errors are Client.Build's. A sandbox that cannot start, such
 // as on a host with no bubblewrap or where user namespaces are off, is an
-// error matching ErrUnavailable, which says to run trmnl-byos doctor, and
+// error matching ErrUnavailable, which says to run stela doctor, and
 // Problem says why until a sandbox starts.
 func (s *Sandbox) Build(ctx context.Context, job Job, writeProject func(*tar.Writer) error,
 	png func(layout string, r io.Reader) error,
@@ -457,7 +457,7 @@ var (
 // outage records err as why builds cannot start, and returns it as an error
 // matching ErrUnavailable, which says how to find out more.
 func (s *Sandbox) outage(err error) error {
-	msg := err.Error() + "; run trmnl-byos doctor on the server to see why"
+	msg := err.Error() + "; run stela doctor on the server to see why"
 	s.problem.Store(&msg)
 	return fmt.Errorf("%w: %s", ErrUnavailable, msg)
 }
@@ -570,7 +570,7 @@ const (
 )
 
 // Spec returns the sandbox a build gets, with home as its home and tools
-// as what it runs. trmnl-byos doctor checks this Spec.
+// as what it runs. stela doctor checks this Spec.
 func (s *Sandbox) Spec(tools Tools, home string) sandbox.Spec {
 	return sandbox.Spec{
 		Command:     []string{sandbox.SelfPath, BuildCommand, "-trmnlp", tools.Find("trmnlp"), "-xvfb", tools.Find("Xvfb")},

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 func TestFieldErrors(t *testing.T) {

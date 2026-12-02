@@ -19,7 +19,7 @@ import (
 
 	"github.com/die-net/sandbox"
 
-	"github.com/die-net/trmnl-byos-go/internal/testutil/sandboxtest"
+	"github.com/die-net/stela/internal/testutil/sandboxtest"
 )
 
 // sandboxedCommand runs the build or self-test command when a sandbox
@@ -77,7 +77,7 @@ case "$HTTPS_PROXY" in http://127.0.0.1:*) ;; *) echo "no proxy: $HTTPS_PROXY" >
 test -n "$XDG_CACHE_HOME" && test -d "$TMPDIR" || { echo "no build dirs" >&2; exit 4; }
 test -f "$dir/fail" && { echo "boom" >&2; exit 3; }
 test -f "$dir/slow" && sleep 30
-test -f "$dir/hog" && TRMNL_TEST_HOG_MIB=$(cat "$dir/hog") /dev/sandbox-stage
+test -f "$dir/hog" && STELA_TEST_HOG_MIB=$(cat "$dir/hog") /dev/sandbox-stage
 if test -f "$dir/peek"; then
   test -e "$(cat "$dir/peek")" && { echo "saw $(cat "$dir/peek")" >&2; exit 7; }
 fi
@@ -157,7 +157,7 @@ func newTestSandbox(t *testing.T, cfg SandboxConfig) (*Sandbox, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(data, "trmnl.db"), []byte("secret"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(data, "stela.db"), []byte("secret"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cfg.TempDir = filepath.Join(data, "tmp")
@@ -333,7 +333,7 @@ func TestSandboxCannotStart(t *testing.T) {
 			if !errors.Is(err, ErrUnavailable) {
 				t.Fatalf("Build: %v, want ErrUnavailable", err)
 			}
-			for _, want := range []string{tc.msg, "trmnl-byos doctor"} {
+			for _, want := range []string{tc.msg, "stela doctor"} {
 				if !strings.Contains(err.Error(), want) || !strings.Contains(sb.Problem(), want) {
 					t.Errorf("Build: %v, Problem %q, want %q in each", err, sb.Problem(), want)
 				}
@@ -368,7 +368,7 @@ func TestSandboxConcurrent(t *testing.T) {
 		wg.Go(func() {
 			// Each looks for the database by its host path, and sees only
 			// its own home where the homes are.
-			files := map[string]string{"peek": filepath.Join(data, "trmnl.db"), "alone": sb.tempDir, "slowdone": ""}
+			files := map[string]string{"peek": filepath.Join(data, "stela.db"), "alone": sb.tempDir, "slowdone": ""}
 			_, errs[i] = sb.Build(t.Context(), Job{Width: 800, Height: 480, Palette: "bw", Env: map[string]string{"FIELD_TOKEN": fmt.Sprint("token", i)}},
 				projectWith(files), collect(results[i]))
 		})
@@ -469,7 +469,7 @@ func TestSandboxGemPathFails(t *testing.T) {
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("Build: %v, want ErrUnavailable", err)
 	}
-	for _, want := range []string{"gem path", "trmnl-byos doctor"} {
+	for _, want := range []string{"gem path", "stela doctor"} {
 		if !strings.Contains(err.Error(), want) || !strings.Contains(sb.Problem(), want) {
 			t.Errorf("Build: %v, Problem %q, want %q in each", err, sb.Problem(), want)
 		}
@@ -570,7 +570,7 @@ func TestSandboxStageDies(t *testing.T) {
 }
 
 // TestWriteProbeProfile writes the AppArmor profile sandbox.Probe prints
-// for this test binary into TRMNL_TEST_APPARMOR_DIR, for CI's sandbox job to
+// for this test binary into STELA_TEST_APPARMOR_DIR, for CI's sandbox job to
 // load before it runs the binary, so CI uses the profile an operator is told
 // to load. It does nothing without that variable.
 func TestWriteProbeProfile(t *testing.T) {

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 // replacedYML is instanceYML renamed, with the city a password field.

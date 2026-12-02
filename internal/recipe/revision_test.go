@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // staleRecipe is a db.DBTX whose GetRecipe answers the revision before the

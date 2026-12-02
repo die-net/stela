@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/device"
 )
 
 // TestProfileOverrideTarget checks that the scheduler builds for a device's

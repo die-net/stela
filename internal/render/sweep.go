@@ -127,17 +127,17 @@ func describe(procs []proc) string {
 // in a container, the shim must be process 1 itself.
 func CheckDedicatedUser() error {
 	if runtime.GOOS != "linux" {
-		return fmt.Errorf("trmnl-render runs only on Linux, not %s: it reads /proc, and kills every other process of its user in its PID namespace after each build", runtime.GOOS)
+		return fmt.Errorf("the renderer runs only on Linux, not %s: it reads /proc, and kills every other process of its user in its PID namespace after each build", runtime.GOOS)
 	}
 	if os.Geteuid() == 0 {
-		return errors.New("trmnl-render must not run as root: it kills every other process of its user after each build, so it needs an unprivileged user of its own")
+		return errors.New("the renderer must not run as root: it kills every other process of its user after each build, so it needs an unprivileged user of its own")
 	}
 	procs, err := ownProcs()
 	if err != nil {
 		return fmt.Errorf("list processes: %w", err)
 	}
 	if len(procs) > 0 {
-		return fmt.Errorf("trmnl-render kills every other process of its user after each build, so its user (uid %d) must run nothing else, but it also runs %s", os.Getuid(), describe(procs))
+		return fmt.Errorf("the renderer kills every other process of its user after each build, so its user (uid %d) must run nothing else, but it also runs %s", os.Getuid(), describe(procs))
 	}
 	return nil
 }

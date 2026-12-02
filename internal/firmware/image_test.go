@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // imageSpec describes an ESP app image for buildImage. The zero value is a

@@ -1,19 +1,20 @@
-// Command trmnl-byos is a self-hosted server for TRMNL e-ink displays.
+// Command stela is a self-hosted server for TRMNL e-ink displays.
 //
-//	trmnl-byos serve      run the server
-//	trmnl-byos doctor     check that builds can run, and how they are kept apart
-//	trmnl-byos proxy      run the renderer's proxy apart from the server
-//	trmnl-byos join       let new devices register for a while
-//	trmnl-byos device     list, delete and block devices
-//	trmnl-byos calibrate  show a device the gray calibration screen
-//	trmnl-byos recipe     install, replace and list recipes
-//	trmnl-byos instance   create, list, change and remove plugin instances
-//	trmnl-byos playlist   edit what devices show
-//	trmnl-byos token      create and remove API tokens
-//	trmnl-byos password   set the admin password for the web UI
-//	trmnl-byos setting    list and change settings, such as the refresh interval
-//	trmnl-byos firmware   add firmware builds and roll them out
-//	trmnl-byos version    print the version
+//	stela serve      run the server
+//	stela doctor     check that builds can run, and how they are kept apart
+//	stela proxy      run the renderer's proxy apart from the server
+//	stela render     run the renderer, which builds recipes for serve -render-url
+//	stela join       let new devices register for a while
+//	stela device     list, delete and block devices
+//	stela calibrate  show a device the gray calibration screen
+//	stela recipe     install, replace and list recipes
+//	stela instance   create, list, change and remove plugin instances
+//	stela playlist   edit what devices show
+//	stela token      create and remove API tokens
+//	stela password   set the admin password for the web UI
+//	stela setting    list and change settings, such as the refresh interval
+//	stela firmware   add firmware builds and roll them out
+//	stela version    print the version
 package main
 
 import (
@@ -35,29 +36,30 @@ import (
 
 	"github.com/die-net/sandbox"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminapi"
-	"github.com/die-net/trmnl-byos-go/internal/adminui"
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/deviceapi"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/guard"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/renderproxy"
-	"github.com/die-net/trmnl-byos-go/internal/scheduler"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
-	"github.com/die-net/trmnl-byos-go/internal/version"
+	"github.com/die-net/stela/internal/adminapi"
+	"github.com/die-net/stela/internal/adminui"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/deviceapi"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/guard"
+	"github.com/die-net/stela/internal/imagestore"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/renderproxy"
+	"github.com/die-net/stela/internal/scheduler"
+	"github.com/die-net/stela/internal/secrets"
+	"github.com/die-net/stela/internal/version"
 )
 
-const usage = `usage: trmnl-byos <command> [flags]
+const usage = `usage: stela <command> [flags]
 
 commands:
   serve      run the server
   doctor     check that builds can run, and how they are kept apart
   proxy      run the renderer's proxy apart from the server
+  render     run the renderer, which builds recipes for serve -render-url
   join       let new devices register for a while
   device     list, delete and block devices: list, delete, block, unblock, blocked
   calibrate  show a device the gray calibration screen
@@ -70,7 +72,7 @@ commands:
   firmware   add firmware builds and roll them out: add, list, rollout, cancel, device
   version    print the version
 
-Run "trmnl-byos <command> -h" for a command's flags or subcommands.
+Run "stela <command> -h" for a command's flags or subcommands.
 `
 
 func main() {
@@ -89,6 +91,10 @@ func run() int {
 			return 1
 		}
 		return 0
+	}
+	if os.Args[1] == "render" {
+		// The renderer handles its own signals (see runRenderer).
+		return runRenderer(os.Args[2:])
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -175,7 +181,7 @@ func oneArgCommand(ctx context.Context, args []string, out io.Writer, name, argN
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 1 {
-		return fmt.Errorf("usage: trmnl-byos %s [-data dir] <%s>", name, argName)
+		return fmt.Errorf("usage: stela %s [-data dir] <%s>", name, argName)
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -191,7 +197,7 @@ func oneArgCommand(ctx context.Context, args []string, out io.Writer, name, argN
 
 // dbPath is the database's path in the data directory.
 func dbPath(data string) string {
-	return filepath.Join(data, "trmnl.db")
+	return filepath.Join(data, "stela.db")
 }
 
 // openDB opens the database every command but serve works on. It never
@@ -229,7 +235,7 @@ func runServer(ctx context.Context, args []string) error {
 	if f.debug {
 		slog.SetLogLoggerLevel(slog.LevelDebug)
 	}
-	slog.Info("starting trmnl-byos", "version", version.String())
+	slog.Info("starting stela", "version", version.String())
 	key, err := secrets.FromEnv()
 	if err != nil {
 		return err
@@ -376,7 +382,7 @@ func (f *serveFlags) check() error {
 	return nil
 }
 
-// sandboxBuildTimeout bounds one sandboxed build, as trmnl-render's
+// sandboxBuildTimeout bounds one sandboxed build, as stela render's
 // default -timeout bounds one of its builds.
 const sandboxBuildTimeout = 2 * time.Minute
 
@@ -389,7 +395,7 @@ func (f *serveFlags) renderer(assets *cache.Cache) (scheduler.Renderer, func() s
 		if f.proxyListen == "" {
 			// Not a fallback: builds that fetch data or assets fail until a
 			// proxy the renderer can reach is running.
-			slog.Info("no -proxy-listen: the renderer's builds reach the internet only through a proxy run apart, such as trmnl-byos proxy")
+			slog.Info("no -proxy-listen: the renderer's builds reach the internet only through a proxy run apart, such as stela proxy")
 		}
 		slog.Info("render: builds go to the renderer", "render_url", f.renderURL)
 		return &render.Client{URL: f.renderURL, HTTP: &http.Client{}}, nil, nil
@@ -406,7 +412,7 @@ func (f *serveFlags) renderer(assets *cache.Cache) (scheduler.Renderer, func() s
 		slog.Warn("render: remove what builds of an earlier run left", "err", err)
 	}
 	if rep, err := render.ProbeSandbox(); err != nil {
-		slog.Warn("render: builds cannot start in a sandbox on this host until it is fixed; run trmnl-byos doctor", "err", err)
+		slog.Warn("render: builds cannot start in a sandbox on this host until it is fixed; run stela doctor", "err", err)
 	} else {
 		slog.Info("render: each build runs in a sandbox", "backend", rep.Backend, "container", rep.Container)
 	}
@@ -462,7 +468,7 @@ func processIO() commandIO {
 // the user's access.
 func sandboxedCommand(ctx context.Context, cio commandIO, cmd string, args []string) int {
 	if cio.argv0 != sandbox.SelfPath {
-		_, _ = fmt.Fprintf(cio.stderr, "%s runs only inside a build's sandbox, which trmnl-byos starts\n", cmd)
+		_, _ = fmt.Fprintf(cio.stderr, "%s runs only inside a build's sandbox, which stela starts\n", cmd)
 		return 2
 	}
 	var code int
@@ -653,7 +659,7 @@ func calibrate(ctx context.Context, args []string, out io.Writer) error {
 	dot := fs.Int("dot", 1, "dither dot size in pixels: 1 or 2")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 1 {
-		return errors.New("usage: trmnl-byos calibrate [-data dir] [-for duration] [-dot 1|2] <friendly ID or MAC>")
+		return errors.New("usage: stela calibrate [-data dir] [-for duration] [-dot 1|2] <friendly ID or MAC>")
 	}
 
 	client, err := openDB(ctx, *data)

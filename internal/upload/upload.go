@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // timeout is how long an upload may take to arrive. The server's own read

@@ -158,7 +158,7 @@ func TestPatchInstanceNeedsKey(t *testing.T) {
 	var inst instanceJSON
 	ta.call(t, "POST", "/api/v1/instances", `{"recipe_id": `+strconv.FormatInt(rec.ID, 10)+`}`, 201, &inst)
 	path := "/api/v1/instances/" + strconv.FormatInt(inst.ID, 10)
-	ta.wantError(t, "PATCH", path, `{"fields": {"k": "`+testSecret+`"}}`, 400, "TRMNL_SECRET_KEY")
+	ta.wantError(t, "PATCH", path, `{"fields": {"k": "`+testSecret+`"}}`, 400, "STELA_SECRET_KEY")
 	var got instanceJSON
 	ta.call(t, "PATCH", path, `{"fields": {"city": "Oslo"}}`, 200, &got)
 	if got.Fields["city"].One != "Oslo" {

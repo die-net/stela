@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // AllDays is the Days of a schedule that runs every day.

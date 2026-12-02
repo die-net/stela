@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 // weatherYML is a recipe with one field of each kind the instance tests

@@ -17,9 +17,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/locale"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/locale"
 )
 
 // The keys of the settings, as stored and as the command line and the API

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/testutil/sandboxtest"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/testutil/sandboxtest"
 )
 
 // TestDoctorSandbox runs doctor on the sandbox path, with stand-ins for the

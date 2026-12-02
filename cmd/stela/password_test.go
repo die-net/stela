@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminauth"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/adminauth"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // stdin returns a file, which is not a terminal, holding s.

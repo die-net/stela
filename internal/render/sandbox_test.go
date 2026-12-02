@@ -181,7 +181,7 @@ func TestExitErr(t *testing.T) {
 		},
 		{
 			name: "unavailable with no reason", code: 5, res: full, outage: true,
-			is: []error{ErrUnavailable}, contains: []string{"status 5", "trmnl-byos doctor"},
+			is: []error{ErrUnavailable}, contains: []string{"status 5", "stela doctor"},
 		},
 		// Once the command has said it started, any other end may be the
 		// recipe's doing, so it counts against the build. One before that
@@ -196,7 +196,7 @@ func TestExitErr(t *testing.T) {
 		},
 		{
 			name: "unavailable", code: 5, stderr: "Xvfb did not start\n", res: full, outage: true,
-			is: []error{ErrUnavailable}, contains: []string{"Xvfb did not start", "trmnl-byos doctor"},
+			is: []error{ErrUnavailable}, contains: []string{"Xvfb did not start", "stela doctor"},
 		},
 		{name: "usage", code: 2, stderr: "usage: render-build", res: full, contains: []string{"usage: render-build"}},
 		{name: "usage with no reason", code: 2, res: full},
@@ -257,7 +257,7 @@ func TestOutageProblem(t *testing.T) {
 		t.Errorf("outage error %q does not match ErrUnavailable", err)
 	}
 	got := sb.Problem()
-	if !strings.Contains(got, "no bubblewrap") || !strings.Contains(got, "trmnl-byos doctor") {
+	if !strings.Contains(got, "no bubblewrap") || !strings.Contains(got, "stela doctor") {
 		t.Errorf("Problem() = %q, want the reason and the doctor hint", got)
 	}
 	if !strings.Contains(err.Error(), got) {
@@ -288,7 +288,7 @@ func TestBuildOutsideLinux(t *testing.T) {
 	if !errors.Is(err, ErrUnavailable) {
 		t.Fatalf("Build error %v does not match ErrUnavailable", err)
 	}
-	for _, want := range []string{"Linux", "trmnl-byos doctor"} {
+	for _, want := range []string{"Linux", "stela doctor"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("Build error %q lacks %q", err, want)
 		}

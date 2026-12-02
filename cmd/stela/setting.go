@@ -9,7 +9,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/settings"
 )
 
 func setting(ctx context.Context, args []string, out io.Writer) error {
@@ -25,7 +25,7 @@ func settingList(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos setting list [-data dir]")
+		return errors.New("usage: stela setting list [-data dir]")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -47,7 +47,7 @@ func settingList(ctx context.Context, args []string, out io.Writer) error {
 			// The default is in effect, which is not the same as the
 			// setting having no row.
 			isDefault = "bad"
-			note = fmt.Sprintf("\tstored value %q is not usable, using the default; fix it with: trmnl-byos setting set %s VALUE, or setting reset %s", *r.Bad, r.Key, r.Key)
+			note = fmt.Sprintf("\tstored value %q is not usable, using the default; fix it with: stela setting set %s VALUE, or setting reset %s", *r.Bad, r.Key, r.Key)
 		case r.Set:
 			isDefault = "no"
 		}
@@ -63,7 +63,7 @@ func settingSet(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 2 {
-		return errors.New("usage: trmnl-byos setting set [-data dir] <key> <value>")
+		return errors.New("usage: stela setting set [-data dir] <key> <value>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {

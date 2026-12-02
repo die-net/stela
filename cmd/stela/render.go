@@ -1,6 +1,3 @@
-// Command trmnl-render runs inside the renderer container and builds
-// TRMNL recipes with trmnlp for the trmnl-byos server. It serves POST
-// /build, and gives each build a virtual display for Firefox to draw on.
 package main
 
 import (
@@ -17,27 +14,28 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/version"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/version"
 )
 
-func main() {
-	os.Exit(run())
-}
-
-func run() int {
-	fs := flag.NewFlagSet("trmnl-render", flag.ExitOnError)
+// runRenderer runs stela render, the renderer, which runs inside the
+// renderer container, or under a user of its own, and builds TRMNL recipes
+// with trmnlp for a server started with -render-url. It serves POST /build,
+// and gives each build a virtual display for Firefox to draw on. It handles
+// its own signals, since it tells a stop by SIGTERM from one by a signal a
+// build sent, and returns the exit code.
+func runRenderer(args []string) int {
+	fs := flag.NewFlagSet("render", flag.ExitOnError)
 	listen := fs.String("listen", ":8081", "address to listen on")
 	trmnlp := fs.String("trmnlp", "/app/bin/trmnlp", "path to the trmnlp command")
 	concurrency := fs.Int("concurrency", 1, "builds to run at once; each takes about 1 GB, and above 1, builds that overlap can read each other's values")
 	timeout := fs.Duration("timeout", 2*time.Minute, "longest one build may take")
-	showVersion := fs.Bool("version", false, "print the version and exit")
-	_ = fs.Parse(os.Args[1:]) // ExitOnError exits on a parse error.
-	if *showVersion {
-		fmt.Println(version.String())
-		return 0
+	_ = fs.Parse(args) // ExitOnError exits on a parse error.
+	if fs.NArg() != 0 {
+		fmt.Fprintln(os.Stderr, "usage: stela render [-listen addr] [-trmnlp path] [-concurrency n] [-timeout d]")
+		return 2
 	}
-	slog.Info("trmnl-render: starting", "version", version.String())
+	slog.Info("render: starting", "version", version.String())
 
 	ctx, cancel := context.WithCancelCause(context.Background())
 	defer cancel(nil)
@@ -49,9 +47,9 @@ func run() int {
 			cancel(stoppedBy{sig})
 		}
 	}()
-	err := serve(ctx, *listen, *trmnlp, *concurrency, *timeout)
+	err := serveRenderer(ctx, *listen, *trmnlp, *concurrency, *timeout)
 	if err != nil {
-		slog.Error("trmnl-render", "err", err)
+		slog.Error("render", "err", err)
 		return 1
 	}
 	return stopCode(context.Cause(ctx))
@@ -72,14 +70,16 @@ func stopCode(cause error) int {
 		return 0
 	}
 	if s.sig == syscall.SIGTERM || s.sig == os.Interrupt {
-		slog.Info("trmnl-render: stopping", "signal", s.sig.String())
+		slog.Info("render: stopping", "signal", s.sig.String())
 		return 0
 	}
-	slog.Warn("trmnl-render: stopped by an unexpected signal", "signal", s.sig.String())
+	slog.Warn("render: stopped by an unexpected signal", "signal", s.sig.String())
 	return 1
 }
 
-func serve(ctx context.Context, listen, trmnlp string, concurrency int, timeout time.Duration) error {
+// serveRenderer serves builds on listen until ctx is done or the shim
+// fails.
+func serveRenderer(ctx context.Context, listen, trmnlp string, concurrency int, timeout time.Duration) error {
 	// Without trmnlp or Xvfb, which every build starts, every build would
 	// fail, and nothing would restart the renderer, so it refuses to start.
 	if _, err := exec.LookPath(trmnlp); err != nil {
@@ -121,7 +121,7 @@ func serve(ctx context.Context, listen, trmnlp string, concurrency int, timeout 
 		// Shim.ResponseTimeout).
 		WriteTimeout: shim.ResponseTimeout(),
 	}
-	slog.Info("trmnl-render: serving", "listen", listen, "concurrency", concurrency)
+	slog.Info("render: serving", "listen", listen, "concurrency", concurrency)
 	return supervise(ctx, srv, shim.Failed(), timeout)
 }
 

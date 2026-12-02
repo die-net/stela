@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/playlist"
 )
 
 // idList reads the comma-separated whole numbers in the post's field key,

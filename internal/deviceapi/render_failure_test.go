@@ -3,9 +3,9 @@ package deviceapi
 import (
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 // couldNotRenderScreen is the name of the "Could not render" screen the

@@ -19,10 +19,10 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/deviceapi"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/deviceapi"
+	"github.com/die-net/stela/internal/firmware"
 )
 
 const (

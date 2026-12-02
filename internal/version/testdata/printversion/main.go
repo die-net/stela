@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	"github.com/die-net/trmnl-byos-go/internal/version"
+	"github.com/die-net/stela/internal/version"
 )
 
 func main() {

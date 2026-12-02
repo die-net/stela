@@ -88,11 +88,26 @@ func TestServeMissingCommands(t *testing.T) {
 		{"no trmnlp", filepath.Join(dir, "missing"), []string{"find trmnlp", filepath.Join(dir, "missing")}},
 		{"no Xvfb", trmnlp, []string{"find Xvfb", dir}},
 	} {
-		err := serve(t.Context(), "127.0.0.1:0", tc.trmnlp, 1, time.Second)
+		err := serveRenderer(t.Context(), "127.0.0.1:0", tc.trmnlp, 1, time.Second)
 		for _, w := range tc.want {
 			if err == nil || !strings.Contains(err.Error(), w) {
-				t.Errorf("%s: serve = %v, want it to name %q", tc.name, err, w)
+				t.Errorf("%s: serveRenderer = %v, want it to name %q", tc.name, err, w)
 			}
+		}
+	}
+}
+
+// TestRunRendererRefusesArguments checks that stela render takes no
+// positional arguments, so a mistyped flag such as "listen :8081" is a
+// usage error rather than a renderer started with defaults.
+func TestRunRendererRefusesArguments(t *testing.T) {
+	t.Parallel()
+	for _, args := range [][]string{
+		{"listen", ":8081"},
+		{"-listen", "127.0.0.1:0", "extra"},
+	} {
+		if got := runRenderer(args); got != 2 {
+			t.Errorf("runRenderer(%q) = %d, want 2", args, got)
 		}
 	}
 }

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // removeFixture is a database with device 1 (testMAC, ABC123) and device 2
@@ -22,7 +22,7 @@ import (
 func removeFixture(t *testing.T) *db.Client {
 	t.Helper()
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

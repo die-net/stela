@@ -18,7 +18,7 @@ import (
 
 func openTest(t *testing.T) *Client {
 	t.Helper()
-	client, err := Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestOpenPools(t *testing.T) {
 func TestReopen(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "trmnl.db")
+	path := filepath.Join(t.TempDir(), "stela.db")
 	for i := range 2 {
 		client, err := Open(ctx, path)
 		if err != nil {
@@ -324,7 +324,7 @@ var preDeviceIDSQL = []string{
 func TestMigrateAddedColumns(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "trmnl.db")
+	path := filepath.Join(t.TempDir(), "stela.db")
 	old, err := sql.Open(driverName(), writerDSN(path, "rwc", busyTimeout))
 	if err != nil {
 		t.Fatal(err)
@@ -401,7 +401,7 @@ func TestMigrateAddedColumns(t *testing.T) {
 func TestMigrateRenderDevice(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "trmnl.db")
+	path := filepath.Join(t.TempDir(), "stela.db")
 	old, err := sql.Open(driverName(), writerDSN(path, "rwc", busyTimeout))
 	if err != nil {
 		t.Fatal(err)
@@ -641,7 +641,7 @@ func TestBaselineFrozen(t *testing.T) {
 func TestMigrateVersion(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "trmnl.db")
+	path := filepath.Join(t.TempDir(), "stela.db")
 	client, err := Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)
@@ -679,7 +679,7 @@ func TestMigrateVersion(t *testing.T) {
 func TestMigrateRollsBack(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	path := filepath.Join(t.TempDir(), "trmnl.db")
+	path := filepath.Join(t.TempDir(), "stela.db")
 	raw := rawDB(t, path)
 	// The baseline creates the missing tables, then cannot add a column to
 	// device_state, which here is a view.
@@ -1399,7 +1399,7 @@ func TestMigrateForeignKeys(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			path := filepath.Join(t.TempDir(), "trmnl.db")
+			path := filepath.Join(t.TempDir(), "stela.db")
 			seed, err := Open(ctx, path)
 			if err != nil {
 				t.Fatal(err)
@@ -2100,8 +2100,8 @@ func TestOpenExisting(t *testing.T) {
 	root := t.TempDir()
 
 	for _, path := range []string{
-		filepath.Join(root, "absent", "trmnl.db"),
-		filepath.Join(root, "trmnl.db"),
+		filepath.Join(root, "absent", "stela.db"),
+		filepath.Join(root, "stela.db"),
 	} {
 		if _, err := OpenExisting(ctx, path); !errors.Is(err, ErrNoDatabase) {
 			t.Fatalf("OpenExisting(%s) = %v, want ErrNoDatabase", path, err)
@@ -2111,7 +2111,7 @@ func TestOpenExisting(t *testing.T) {
 		t.Fatalf("directory holds %v, %v after refused opens; want it empty", entries, err)
 	}
 
-	path := filepath.Join(root, "trmnl.db")
+	path := filepath.Join(root, "stela.db")
 	created, err := Open(ctx, path)
 	if err != nil {
 		t.Fatal(err)

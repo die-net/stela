@@ -9,17 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/locale"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/locale"
 )
 
 var t0 = time.Unix(1_000_000, 0)
 
 func openTest(t *testing.T) *db.Client {
 	t.Helper()
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

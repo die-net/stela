@@ -1,4 +1,4 @@
-// Package version reports which build of trmnl-byos a binary is.
+// Package version reports which build of stela a binary is.
 package version
 
 import "runtime/debug"
@@ -6,7 +6,7 @@ import "runtime/debug"
 // release is the version a release build sets with the linker, such as
 // v0.1.0:
 //
-//	go build -ldflags "-X github.com/die-net/trmnl-byos-go/internal/version.release=v0.1.0"
+//	go build -ldflags "-X github.com/die-net/stela/internal/version.release=v0.1.0"
 //
 // It is empty in every other build.
 var release string

@@ -9,14 +9,14 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/apitoken"
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/apitoken"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 const (
 	// CookieName is the name of the session cookie.
-	CookieName = "trmnl_session"
+	CookieName = "stela_session"
 	// Lifetime is how long a session lasts after it was last used.
 	Lifetime = 30 * 24 * time.Hour
 	// touchEvery is the least time between updates of a session's

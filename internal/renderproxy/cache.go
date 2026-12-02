@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
+	"github.com/die-net/stela/internal/cache"
 )
 
 // defaultMaxAge is how long an asset with no Cache-Control max-age stays

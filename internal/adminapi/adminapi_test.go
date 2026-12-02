@@ -20,14 +20,14 @@ import (
 	"testing/iotest"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/apitoken"
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/apitoken"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/firmware"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 const (
@@ -52,7 +52,7 @@ type testAPI struct {
 func newTestAPI(t *testing.T, withKey bool) *testAPI {
 	t.Helper()
 	dir := t.TempDir()
-	client, err := db.Open(t.Context(), filepath.Join(dir, "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(dir, "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -626,7 +626,7 @@ func TestInstanceSecretsNeedKey(t *testing.T) {
 	ta := newTestAPI(t, false)
 	rec := ta.addRecipe(t)
 	recID := strconv.FormatInt(rec.ID, 10)
-	ta.wantError(t, "POST", "/api/v1/instances", `{"recipe_id": `+recID+`, "fields": {"k": "`+testSecret+`"}}`, 400, "TRMNL_SECRET_KEY")
+	ta.wantError(t, "POST", "/api/v1/instances", `{"recipe_id": `+recID+`, "fields": {"k": "`+testSecret+`"}}`, 400, "STELA_SECRET_KEY")
 	var list []instanceJSON
 	ta.call(t, "GET", "/api/v1/instances", "", 200, &list)
 	if len(list) != 0 {

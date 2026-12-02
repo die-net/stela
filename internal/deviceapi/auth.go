@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
 )
 
 // authenticate finds the device whose API key is the Access-Token header,

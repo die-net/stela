@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 // formRecipe is a recipe with a field of every kind a form shows. Its

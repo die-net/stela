@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // maxVersionParts bounds how many dotted numbers a version has.

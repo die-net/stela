@@ -5,9 +5,9 @@ import (
 	"time"
 	_ "time/tzdata" // So the zones the tests name load on any host.
 
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 // sleepingScreen is the name of the "Sleeping" screen the test device gets

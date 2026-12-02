@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // helpPart is a run of a setting's help text, which is shown as code when
@@ -49,7 +49,7 @@ var settingTexts = map[string]settingText{
 		label: "Minimum password length",
 		help: []helpPart{
 			{Text: "The shortest admin password that can be set. A shorter password set earlier still signs in. Set the password with "},
-			{Text: "trmnl-byos password", Code: true},
+			{Text: "stela password", Code: true},
 			{Text: " on the server."},
 		},
 		unit: "bytes",

@@ -1,8 +1,8 @@
 # The renderer: trmnlp, which renders TRMNL recipes with Firefox, plus the
-# trmnl-render shim that the server sends build jobs to. Build from the
+# `stela render` shim that the server sends build jobs to. Build from the
 # repository root:
 #
-#   docker build -f deploy/renderer/Dockerfile -t trmnl-byos-render .
+#   docker build -f deploy/renderer/Dockerfile -t stela-render .
 #
 # Run it without an init process (no docker run --init, and no init: true in
 # Compose). The shim is process 1 and reaps what Firefox leaves behind. An
@@ -19,20 +19,20 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
-# The version trmnl-render logs at startup, such as v0.1.0. The release
+# The version stela render logs at startup, such as v0.1.0. The release
 # workflow sets it. Without it the binary says dev.
 ARG VERSION=
 # The flags are the ones .goreleaser.yaml builds release archives with.
 RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/die-net/trmnl-byos-go/internal/version.release=${VERSION}" \
-    -o /out/trmnl-render ./cmd/trmnl-render
+    -ldflags "-s -w -X github.com/die-net/stela/internal/version.release=${VERSION}" \
+    -o /out/stela ./cmd/stela
 
 # Pinned: trmnlp's command line and project layout are its only interface.
 FROM trmnl/trmnlp:v0.34.1
-COPY --from=build /out/trmnl-render /usr/local/bin/trmnl-render
+COPY --from=build /out/stela /usr/local/bin/stela
 # Builds run as an unprivileged user, in per-build directories under /tmp.
 RUN useradd --system --create-home --uid 10001 render
 USER render
 WORKDIR /home/render
 EXPOSE 8081
-ENTRYPOINT ["/usr/local/bin/trmnl-render"]
+ENTRYPOINT ["/usr/local/bin/stela", "render"]

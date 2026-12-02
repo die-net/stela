@@ -39,7 +39,7 @@ while [ $# -gt 0 ]; do
 done
 test -f "$dir/src/settings.yml" || { echo "no settings.yml" >&2; exit 2; }
 test "$DISPLAY" = ":7" || { echo "no display" >&2; exit 5; }
-test -f "$dir/leftover" && TRMNL_TEST_LEFTOVER=spawn "$LEFTOVER_BIN"
+test -f "$dir/leftover" && STELA_TEST_LEFTOVER=spawn "$LEFTOVER_BIN"
 test -f "$dir/fail" && { echo "boom" >&2; exit 3; }
 test -f "$dir/slow" && { sleep 30 & echo $! > "$CHILD_PID_FILE"; wait; }
 test -n "$XDG_CACHE_HOME" && test -d "$TMPDIR" || { echo "no build dirs" >&2; exit 4; }

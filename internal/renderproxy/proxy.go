@@ -26,7 +26,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
+	"github.com/die-net/stela/internal/cache"
 )
 
 // ContextDialer makes outbound connections. guard.Dialer is the one to use.

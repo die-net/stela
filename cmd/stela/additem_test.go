@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/playlist"
 )
 
 // addItemTo adds an item to the playlist with the name, which is made if it is

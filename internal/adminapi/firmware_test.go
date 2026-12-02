@@ -17,8 +17,8 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/firmware"
 )
 
 // testImage builds a small ESP app image for the chip ID, with the given

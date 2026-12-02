@@ -11,12 +11,12 @@ import (
 	"os"
 	"strings"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // EnvVar is the environment variable holding the key: 32 random bytes in
 // standard base64, such as the output of "openssl rand -base64 32".
-const EnvVar = "TRMNL_SECRET_KEY"
+const EnvVar = "STELA_SECRET_KEY"
 
 // ErrNoKey means a value had to be sealed or opened without a key.
 var ErrNoKey = errkind.New(errkind.ErrInvalid, EnvVar+" is not set")
