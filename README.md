@@ -1,5 +1,7 @@
 # Stela
 
+> **stela** /ˈstiːlə/ (STEE-luh), *noun*, plural *stelae*: an upright stone slab carved with an inscription or a design, set up as a monument or a marker.
+
 A self-hosted server for [TRMNL](https://trmnl.com) e-ink displays, in Go with SQLite. It runs TRMNL recipes through trmnlp, TRMNL's own plugin tool, and renders each screen ahead of the device's wake. The server is one binary and one database file. Recipes run in a sandbox on the same host, or in a separate renderer.
 
 ## Why I built it
