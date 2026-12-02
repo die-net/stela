@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminauth"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/adminauth"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // password sets the admin password for the web UI. At a terminal it asks
@@ -25,7 +25,7 @@ func password(ctx context.Context, args []string, in *os.File, out io.Writer) er
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos password [-data dir]")
+		return errors.New("usage: stela password [-data dir]")
 	}
 	pw, err := readPassword(in, out)
 	if err != nil {

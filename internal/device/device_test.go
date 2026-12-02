@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 const testMAC = "D8:3B:DA:12:34:56"
@@ -16,7 +16,7 @@ const testMAC = "D8:3B:DA:12:34:56"
 func TestCalibrate(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestStatusHealth(t *testing.T) {
 func TestListStatus(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestUpdate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			ctx := t.Context()
-			client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+			client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -248,7 +248,7 @@ func TestUpdateStaleOverride(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			ctx := t.Context()
-			client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+			client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -292,7 +292,7 @@ func TestUpdateStaleOverride(t *testing.T) {
 func TestUpdateSeen(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

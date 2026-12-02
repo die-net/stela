@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/settings"
 )
 
 func TestSettings(t *testing.T) {

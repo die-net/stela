@@ -14,8 +14,8 @@ import (
 	"sync"
 )
 
-//go:generate curl -fsS -A trmnl-byos-go -o registry/models.json https://trmnl.com/api/models
-//go:generate curl -fsS -A trmnl-byos-go -o registry/palettes.json https://trmnl.com/api/palettes
+//go:generate curl -fsS -A stela -o registry/models.json https://trmnl.com/api/models
+//go:generate curl -fsS -A stela -o registry/palettes.json https://trmnl.com/api/palettes
 
 //go:embed registry/models.json registry/palettes.json
 var registryFS embed.FS

@@ -10,12 +10,12 @@ import (
 	"time"
 	_ "time/tzdata" // So the zones the tests name load on any host.
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/firmware"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 // buttonDevice is testMAC registered with a playlist of three items of ten

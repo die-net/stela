@@ -10,9 +10,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // DefaultDuration is how long an item shows when no time is given.

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/device"
 )
 
 // blockedJSON is a blocked MAC.

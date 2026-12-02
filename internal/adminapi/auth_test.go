@@ -10,8 +10,8 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminauth"
-	"github.com/die-net/trmnl-byos-go/internal/db"
+	"github.com/die-net/stela/internal/adminauth"
+	"github.com/die-net/stela/internal/db"
 )
 
 // cheapHash returns password as an argon2id PHC string at 64 KiB and one

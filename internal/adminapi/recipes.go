@@ -8,9 +8,9 @@ import (
 	"mime"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/upload"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/upload"
 )
 
 // recipeJSON is an installed recipe.

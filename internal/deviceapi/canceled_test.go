@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/testutil/testlog"
+	"github.com/die-net/stela/internal/testutil/testlog"
 )
 
 // TestRequestEnded checks that a device request whose context ended while

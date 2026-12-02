@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // newDevice adds a device with a made-up MAC and friendly ID from n.

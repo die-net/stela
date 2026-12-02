@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
+	"github.com/die-net/stela/internal/db"
 )
 
 const (

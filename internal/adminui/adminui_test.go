@@ -14,8 +14,8 @@ import (
 
 	"golang.org/x/crypto/argon2"
 
-	"github.com/die-net/trmnl-byos-go/internal/adminauth"
-	"github.com/die-net/trmnl-byos-go/internal/db"
+	"github.com/die-net/stela/internal/adminauth"
+	"github.com/die-net/stela/internal/db"
 )
 
 const testPassword = "correct horse battery"
@@ -44,7 +44,7 @@ type testUI struct {
 
 func newTestUI(t *testing.T, cfg Config, setPassword bool) *testUI {
 	t.Helper()
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestLoginCookie(t *testing.T) {
 				t.Fatalf("%d cookies, want 1", len(cookies))
 			}
 			c := cookies[0]
-			if c.Name != "trmnl_session" || len(c.Value) != 43 || c.Path != "/" || !c.HttpOnly ||
+			if c.Name != "stela_session" || len(c.Value) != 43 || c.Path != "/" || !c.HttpOnly ||
 				c.SameSite != http.SameSiteLaxMode || c.MaxAge != 30*24*3600 || c.Secure != tc.secure {
 				t.Errorf("cookie %+v, want the session cookie with Secure=%v", c, tc.secure)
 			}
@@ -158,9 +158,9 @@ func TestLoginFailures(t *testing.T) {
 		message     string
 		notMessage  string
 	}{
-		{"wrong password", true, "not the password", 401, "Wrong password.", "trmnl-byos password"},
-		{"empty password", true, "", 401, "Wrong password.", "trmnl-byos password"},
-		{"no password set", false, testPassword, 401, "Run trmnl-byos password", "Wrong password."},
+		{"wrong password", true, "not the password", 401, "Wrong password.", "stela password"},
+		{"empty password", true, "", 401, "Wrong password.", "stela password"},
+		{"no password set", false, testPassword, 401, "Run stela password", "Wrong password."},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

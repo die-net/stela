@@ -15,7 +15,7 @@ import (
 
 	"github.com/die-net/sandbox"
 
-	"github.com/die-net/trmnl-byos-go/internal/render"
+	"github.com/die-net/stela/internal/render"
 )
 
 // TestLoopbackAddr checks that a listen address with no host, or the
@@ -210,7 +210,7 @@ func TestDoctorBadArguments(t *testing.T) {
 	}{
 		{"memory too small", []string{"-render-memory", "10"}, "-render-memory"},
 		{"relative cgroup", []string{"-render-cgroup", "rel/cgroup"}, "-render-cgroup"},
-		{"extra argument", []string{"extra"}, "usage: trmnl-byos doctor"},
+		{"extra argument", []string{"extra"}, "usage: stela doctor"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -313,7 +313,7 @@ func TestDoctorOOM(t *testing.T) {
 		want    bool
 	}{
 		{"systemd, no cgroup", "", true, true},
-		{"systemd, cgroup", "/sys/fs/cgroup/system.slice/trmnl-byos.service", true, false},
+		{"systemd, cgroup", "/sys/fs/cgroup/system.slice/stela.service", true, false},
 		{"no systemd, no cgroup", "", false, false},
 		{"no systemd, cgroup", "/sys/fs/cgroup/x", false, false},
 	} {

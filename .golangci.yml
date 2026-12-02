@@ -48,7 +48,7 @@ linters:
             - "!$test"
             - "!**/internal/testutil/**"
           deny:
-            - pkg: github.com/die-net/trmnl-byos-go/internal/testutil
+            - pkg: github.com/die-net/stela/internal/testutil
               desc: internal/testutil is for tests only, so only _test.go files may import it
     dupl:
       threshold: 100
@@ -190,4 +190,4 @@ formatters:
           replacement: 'any'
     goimports:
       local-prefixes:
-        - github.com/die-net/trmnl-byos-go
+        - github.com/die-net/stela

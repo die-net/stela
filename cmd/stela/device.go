@@ -10,8 +10,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
 )
 
 func devices(ctx context.Context, args []string, out io.Writer) error {
@@ -43,7 +43,7 @@ func deviceSet(ctx context.Context, args []string, out io.Writer) error {
 	double := fs.String("double-click", "", "what a double-click does, one of "+strings.Join(device.SpecialFunctions, ", ")+", or default for rewind")
 	rest := parseInterspersed(fs, args)
 	if len(rest) != 1 {
-		return errors.New("usage: trmnl-byos device set [-data dir] [-name name] [-profile model|none] [-palette id|none] [-zone name|none] [-locale code|none] [-sleep HH:MM-HH:MM|none] [-button next|previous|first|refresh|default] [-double-click none|identify|restart_playlist|rewind|sleep|add_wifi|default] <friendly ID or MAC>")
+		return errors.New("usage: stela device set [-data dir] [-name name] [-profile model|none] [-palette id|none] [-zone name|none] [-locale code|none] [-sleep HH:MM-HH:MM|none] [-button next|previous|first|refresh|default] [-double-click none|identify|restart_playlist|rewind|sleep|add_wifi|default] <friendly ID or MAC>")
 	}
 	var c device.Change
 	noneIsEmpty := func(v *string) *string {
@@ -154,7 +154,7 @@ func deviceArg(ctx context.Context, args []string, out io.Writer, name string,
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 1 {
-		return fmt.Errorf("usage: trmnl-byos %s [-data dir] <friendly ID or MAC>", name)
+		return fmt.Errorf("usage: stela %s [-data dir] <friendly ID or MAC>", name)
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -202,7 +202,7 @@ func deviceBlocked(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos device blocked [-data dir]")
+		return errors.New("usage: stela device blocked [-data dir]")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {

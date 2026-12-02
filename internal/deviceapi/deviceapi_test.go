@@ -20,11 +20,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/imagestore"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/settings"
 )
 
 const testMAC = "D8:3B:DA:12:34:56"
@@ -88,7 +88,7 @@ type testServer struct {
 func newTestServer(t *testing.T) *testServer {
 	t.Helper()
 	dir := t.TempDir()
-	client, err := db.Open(t.Context(), filepath.Join(dir, "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(dir, "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

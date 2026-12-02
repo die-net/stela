@@ -1,6 +1,5 @@
 # Binaries
-/trmnl-byos
-/trmnl-render
+/stela
 *.test
 # goreleaser's output
 /dist/

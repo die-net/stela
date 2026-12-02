@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/recipe"
 )
 
 // instanceJSON is a plugin instance. It has the values of its plain
@@ -16,7 +16,7 @@ import (
 // its secret fields only the names, never the values. Its secret fields are
 // the password fields and the fields in SecretKeys, which the admin marked.
 // SecretFields is null when the names cannot be read: the server has no
-// TRMNL_SECRET_KEY, or the sealed secrets do not open, as after a key
+// STELA_SECRET_KEY, or the sealed secrets do not open, as after a key
 // change. The names are sealed with the values.
 type instanceJSON struct {
 	ID           int64                   `json:"id"`

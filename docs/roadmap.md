@@ -1,4 +1,4 @@
-# trmnl-byos-go roadmap
+# Stela roadmap
 
 This is what is designed and not built yet, the work deferred past the first release, and the open questions. How the server works today is in [architecture](architecture.md). The sections below follow its sections, so a missing piece is under the same heading in both. When a roadmap item is built, its text moves into the architecture doc in the same change.
 
@@ -11,7 +11,7 @@ This is what is designed and not built yet, the work deferred past the first rel
 
 ## Scheduling and pre-rendering
 
-- **A dashboard of wake times.** The firmware reports the previous wake's duration in `Wake-Time`, which `trmnl-byos device list` and the JSON API show. A dashboard that plots it is not built.
+- **A dashboard of wake times.** The firmware reports the previous wake's duration in `Wake-Time`, which `stela device list` and the JSON API show. A dashboard that plots it is not built.
 - **Aligned wakes.** Wakes a plugin asks for on the minute or on the hour. Today a wake time is only what the server sent.
 - **Ready screens per device.** Each device always has three screens ready: current (for button and power-on wakes), next (for skip and touch-bar next) and a short history, kept in a `device_screen` table. Rewind does not need it, since the device redraws its own previous image. After a render, the server would update each affected device's ready screens. Today there is no `device_screen` table, and a device gets the newest render when it wakes.
 - **Staleness options.** A configurable age before "Out of date", and skipping the item instead of showing that screen.
@@ -89,9 +89,9 @@ This lets an assistant write a recipe, render it, look at the result and iterate
   - `Restart=always`, which starts it again however it stopped.
   - Not `WatchdogSec=`, which would need the shim to send keepalives, which it does not.
 - **A sandbox for each build, on macOS, and drift checks.** On Linux, each build already runs in a sandbox of its own on the server's host (see Sandboxed builds in [architecture](architecture.md#security-and-privacy)). What is left:
-  - A macOS backend, built on Seatbelt through `sandbox-exec`. On macOS the sandbox can't keep a loopback port private. Until trmnlp lets WebDriver use fixed ports, a build there could reach every local service on the Mac, and the server would say so at startup. macOS also has no PID namespace, so a build could read the environment of every process of the user, the server's `TRMNL_SECRET_KEY` included. That must be solved before macOS builds.
+  - A macOS backend, built on Seatbelt through `sandbox-exec`. On macOS the sandbox can't keep a loopback port private. Until trmnlp lets WebDriver use fixed ports, a build there could reach every local service on the Mac, and the server would say so at startup. macOS also has no PID namespace, so a build could read the environment of every process of the user, the server's `STELA_SECRET_KEY` included. That must be solved before macOS builds.
   - Renders depend on the host's versions of trmnlp, Firefox and its fonts, rather than on a pinned image. A render self-test and a supported version range are the ways considered to limit that drift.
-  - Checking an operator's own container or unit. Compose and a systemd unit stay supported, and there the operator's container or unit is the boundary. `trmnl-byos doctor` with `-render-url` checks only that the renderer answers. Running the sandbox library's check with no spec of its own, against that container or unit, to report what it enforces, is not built.
+  - Checking an operator's own container or unit. Compose and a systemd unit stay supported, and there the operator's container or unit is the boundary. `stela doctor` with `-render-url` checks only that the renderer answers. Running the sandbox library's check with no spec of its own, against that container or unit, to report what it enforces, is not built.
 - **Per-build credentials and a host record.** Credentials unique to each build, and a record of the hosts a build contacts and the requests refused, kept against its recipe and shown in the UI (the `outbound_host` table). Today the proxy writes refused or failed tunnels to its log, and nothing says which recipe made them. A sandboxed build's proxy listener already belongs to that one build, so the proxy knows which build made each request. The record builds on that. The record would show, for example, Paperboy's third-party "battery" endpoint, which receives the device ID, battery level and a timestamp.
 
 ## Deferred work

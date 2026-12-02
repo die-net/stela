@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // runSetting runs `setting args...` and returns its output.
@@ -91,7 +91,7 @@ func TestSettingBadRow(t *testing.T) {
 	if len(lines) != 4 {
 		t.Fatalf("want a header and one line per setting: %q", out)
 	}
-	for _, want := range []string{"refresh_seconds", "900", "bad", `stored value "abc" is not usable, using the default`, "trmnl-byos setting set refresh_seconds VALUE", "setting reset refresh_seconds"} {
+	for _, want := range []string{"refresh_seconds", "900", "bad", `stored value "abc" is not usable, using the default`, "stela setting set refresh_seconds VALUE", "setting reset refresh_seconds"} {
 		if !strings.Contains(lines[1], want) {
 			t.Errorf("line %q lacks %q", lines[1], want)
 		}

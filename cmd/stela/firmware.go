@@ -12,8 +12,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/firmware"
 )
 
 // firmwareDir is where firmware files are stored under the data directory.
@@ -38,7 +38,7 @@ func firmwareAdd(ctx context.Context, args []string, out io.Writer) error {
 	version := fs.String("version", "", "the build's version, such as 1.8.19; needed unless the file's descriptor holds a plain one")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if *model == "" || fs.NArg() != 1 {
-		return errors.New("usage: trmnl-byos firmware add [-data dir] -model model [-version version] <file>")
+		return errors.New("usage: stela firmware add [-data dir] -model model [-version version] <file>")
 	}
 	f, err := os.Open(fs.Arg(0))
 	if err != nil {
@@ -120,7 +120,7 @@ func firmwareRollout(ctx context.Context, args []string, out io.Writer) error {
 	canary := fs.String("canary", "", "friendly ID or MAC of the device that gets the build first")
 	id, err := firmwareID(parseInterspersed(fs, args))
 	if err != nil || *canary == "" {
-		return errors.New("usage: trmnl-byos firmware rollout [-data dir] -canary <friendly ID or MAC> <id>")
+		return errors.New("usage: stela firmware rollout [-data dir] -canary <friendly ID or MAC> <id>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -141,7 +141,7 @@ func firmwareCancel(ctx context.Context, args []string, out io.Writer) error {
 	data := dataFlag(fs)
 	id, err := firmwareID(parseInterspersed(fs, args))
 	if err != nil {
-		return fmt.Errorf("usage: trmnl-byos firmware cancel [-data dir] <id>: %w", err)
+		return fmt.Errorf("usage: stela firmware cancel [-data dir] <id>: %w", err)
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {
@@ -185,7 +185,7 @@ func firmwareDevice(ctx context.Context, args []string, out io.Writer) error {
 		c.FwPin = &v
 	}
 	if len(rest) != 1 || (c.UpdatesEnabled == nil && c.FwPin == nil) {
-		return errors.New("usage: trmnl-byos firmware device [-data dir] [-updates on|off] [-pin version|none] <friendly ID or MAC>")
+		return errors.New("usage: stela firmware device [-data dir] [-updates on|off] [-pin version|none] <friendly ID or MAC>")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {

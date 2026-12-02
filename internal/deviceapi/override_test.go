@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
 )
 
 // TestDisplayProfileOverride checks that /api/display looks up a device's

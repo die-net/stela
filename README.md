@@ -1,4 +1,4 @@
-# trmnl-byos-go
+# Stela
 
 A self-hosted server for [TRMNL](https://trmnl.com) e-ink displays, in Go with SQLite. It runs TRMNL recipes through trmnlp, TRMNL's own plugin tool, and renders each screen ahead of the device's wake. The server is one binary and one database file. Recipes run in a sandbox on the same host, or in a separate renderer.
 
@@ -34,7 +34,7 @@ This is how they compare, as of November 2026, from each project's own docs:
 
 | Server | Built with | How it draws recipes and screens | What it runs | Stands out for |
 | --- | --- | --- | --- | --- |
-| trmnl-byos-go | Go, SQLite | trmnlp, in a sandbox on the host or in an isolated renderer | One binary plus trmnlp's packages, or 3 containers in Compose | Recipe fidelity, build isolation, per-model firmware rollouts |
+| Stela | Go, SQLite | trmnlp, in a sandbox on the host or in an isolated renderer | One binary plus trmnlp's packages, or 3 containers in Compose | Recipe fidelity, build isolation, per-model firmware rollouts |
 | [Terminus](https://github.com/usetrmnl/terminus) | Ruby, Hanami, PostgreSQL | Its own Liquid in a headless browser | Web, worker, PostgreSQL and Valkey | The flagship: multi-user accounts, sensors, official firmware and model syncing |
 | [LaraPaper](https://github.com/usetrmnl/larapaper) | PHP, Laravel, SQLite | Liquid or Blade in headless Chrome | One container | Recipe catalogs, a proxy to TRMNL's cloud, an MCP server, wide device support |
 | [Kuroshiro](https://github.com/usetrmnl/kuroshiro) | TypeScript, NestJS, PostgreSQL | TRMNL's framework in headless Chromium | App and PostgreSQL | Recipe import with transforms, mashups, firmware tied to compatible models, a guard against private addresses |
@@ -62,7 +62,7 @@ Firmware updates are offered for 19 firmware models, each checked against its ch
 
 ## Status
 
-The server runs devices, recipes, playlists with schedules, firmware rollouts, a web UI and a JSON API today. Releases, starting with v0.1.0, have prebuilt Linux binaries on the [Releases page](https://github.com/die-net/trmnl-byos-go/releases), and server and renderer images on ghcr.io (see [setup](docs/setup.md#getting-the-server)). Mashups, an MCP server and more are on the [roadmap](docs/roadmap.md).
+The server runs devices, recipes, playlists with schedules, firmware rollouts, a web UI and a JSON API today. Releases, starting with v0.1.0, have prebuilt Linux binaries on the [Releases page](https://github.com/die-net/stela/releases), and server and renderer images on ghcr.io (see [setup](docs/setup.md#getting-the-server)). Mashups, an MCP server and more are on the [roadmap](docs/roadmap.md).
 
 ## Docs
 

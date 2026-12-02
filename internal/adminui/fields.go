@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
+	"github.com/die-net/stela/internal/recipe"
 )
 
 // Form field name prefixes. A recipe's keyname is appended, so a keyname can

@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/time/rate"
 
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
+	"github.com/die-net/stela/internal/recipe"
 )
 
 // Limits on pushes to one instance: a burst of pushLimit, then pushPerHour

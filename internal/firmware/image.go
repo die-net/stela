@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // The ESP app image format, from ESP-IDF's esp_image_format.h and

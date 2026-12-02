@@ -64,7 +64,7 @@ func scratchRoots() []string {
 func checkRoots(roots []string, mounts []mount, needed []string) error {
 	for _, r := range roots {
 		if r == "/" {
-			return errors.New("the cleanup after each build would cover all of /; give trmnl-render a temporary directory and a home other than /")
+			return errors.New("the cleanup after each build would cover all of /; give the renderer a temporary directory and a home other than /")
 		}
 		for _, m := range mounts {
 			if m.point != r && within(m.point, r) {
@@ -73,7 +73,7 @@ func checkRoots(roots []string, mounts []mount, needed []string) error {
 		}
 		for _, n := range needed {
 			if within(n, r) {
-				return fmt.Errorf("the cleanup after each build covers %s, which holds %s, which trmnl-render needs", r, n)
+				return fmt.Errorf("the cleanup after each build covers %s, which holds %s, which the renderer needs", r, n)
 			}
 		}
 	}
@@ -158,7 +158,7 @@ func errNotPrivate(c *cleaner) error {
 	if c.foreignN > len(c.foreign) {
 		names += fmt.Sprintf(" and %d more", c.foreignN-len(c.foreign))
 	}
-	return fmt.Errorf("trmnl-render's scratch directories must be its own, but other users own %s; give it a /tmp, /var/tmp, /dev/shm and /dev/mqueue of its own: a tmpfs in a container, or PrivateTmp=yes, PrivateIPC=yes and TemporaryFileSystem=/dev/shm under systemd", names)
+	return fmt.Errorf("the renderer's scratch directories must be its own, but other users own %s; give it a /tmp, /var/tmp, /dev/shm and /dev/mqueue of its own: a tmpfs in a container, or PrivateTmp=yes, PrivateIPC=yes and TemporaryFileSystem=/dev/shm under systemd", names)
 }
 
 func walkRoots(roots []string, uid int, timeout time.Duration, dry bool) (int, error) {
@@ -386,13 +386,13 @@ func CheckWritable(needed ...string) error {
 	}
 	found, err := writableOutside(writable, roots, os.Getuid(), maxScanEntries)
 	if errors.Is(err, errScanTooLarge) {
-		return fmt.Errorf("could not check where trmnl-render's user can write: %w; give it a read-only root file system", err)
+		return fmt.Errorf("could not check where the renderer's user can write: %w; give it a read-only root file system", err)
 	}
 	if err != nil {
 		return err
 	}
 	if len(found) > 0 {
-		return fmt.Errorf("trmnl-render's user can write to %s, which nothing cleans after each build, so a build could leave files there that change later builds; give it a read-only root file system with only /tmp writable", strings.Join(found, ", "))
+		return fmt.Errorf("the renderer's user can write to %s, which nothing cleans after each build, so a build could leave files there that change later builds; give it a read-only root file system with only /tmp writable", strings.Join(found, ", "))
 	}
 	return nil
 }
@@ -406,7 +406,7 @@ func unlistable(path string, err error) error {
 	if unix.Access(path, unix.X_OK) != nil {
 		return nil
 	}
-	return fmt.Errorf("cannot list %s, which trmnl-render's user can search, so cannot tell whether it can write inside; give it a read-only root file system and a /tmp of its own, as Compose does, or ProtectSystem=strict and PrivateTmp=yes under systemd: %w", path, err)
+	return fmt.Errorf("cannot list %s, which the renderer's user can search, so cannot tell whether it can write inside; give it a read-only root file system and a /tmp of its own, as Compose does, or ProtectSystem=strict and PrivateTmp=yes under systemd: %w", path, err)
 }
 
 // writableOutside walks each mount point in mounts, staying on its file

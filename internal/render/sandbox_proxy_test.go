@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/renderproxy"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/renderproxy"
 )
 
 // startTestProxy serves the real render proxy, which may dial loopback, on a

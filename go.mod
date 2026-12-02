@@ -1,4 +1,4 @@
-module github.com/die-net/trmnl-byos-go
+module github.com/die-net/stela
 
 go 1.26.0
 

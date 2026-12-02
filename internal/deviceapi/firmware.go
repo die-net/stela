@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/firmware"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/firmware"
 )
 
 // offerFirmware returns the firmware build the device should install, or

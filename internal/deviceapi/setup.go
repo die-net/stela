@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 type setupResponse struct {

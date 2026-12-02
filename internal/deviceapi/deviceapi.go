@@ -15,9 +15,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/imagestore"
 )
 
 // Statuses in a response's JSON status field, as the firmware reads them.

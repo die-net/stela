@@ -70,11 +70,11 @@ func TestCheckRoots(t *testing.T) {
 		needed []string
 		ok     bool
 	}{
-		{"usual", []string{"/tmp", "/var/tmp", "/dev/shm"}, []string{"/usr/local/bin/trmnl-render"}, true},
-		{"nested", []string{"/tmp", "/tmp/trmnl-render", "/var/tmp"}, nil, true},
+		{"usual", []string{"/tmp", "/var/tmp", "/dev/shm"}, []string{"/usr/local/bin/stela"}, true},
+		{"nested", []string{"/tmp", "/tmp/stela-render", "/var/tmp"}, nil, true},
 		{"root", []string{"/tmp", "/"}, nil, false},
 		{"mount inside", []string{"/tmp", "/home/render"}, nil, false},
-		{"binary inside", []string{"/tmp", "/opt/render"}, []string{"/opt/render/bin/trmnl-render"}, false},
+		{"binary inside", []string{"/tmp", "/opt/render"}, []string{"/opt/render/bin/stela"}, false},
 	} {
 		if err := checkRoots(tc.roots, mounts, tc.needed); (err == nil) != tc.ok {
 			t.Errorf("%s: checkRoots = %v, want ok %v", tc.name, err, tc.ok)

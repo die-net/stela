@@ -15,19 +15,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/guard"
-	"github.com/die-net/trmnl-byos-go/internal/renderproxy"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/guard"
+	"github.com/die-net/stela/internal/renderproxy"
 )
 
 // The tests in this file run real trmnlp builds, which load the framework
 // from trmnl.com, so they need the internet. They run in the renderer at
-// TRMNL_RENDER_URL when it is set, which refuses a build while another
+// STELA_RENDER_URL when it is set, which refuses a build while another
 // runs, so they do not run in parallel. Without it they run each build in
 // a sandbox on this host, with the trmnlp and runtimes on its PATH:
 //
 //	go test -tags trmnlp ./internal/render/
-//	TRMNL_RENDER_URL=http://localhost:8081 go test -tags trmnlp ./internal/render/
+//	STELA_RENDER_URL=http://localhost:8081 go test -tags trmnlp ./internal/render/
 
 // recipeBuilder is what runs the tests' builds: a *Client or a *Sandbox.
 type recipeBuilder interface {
@@ -35,9 +35,9 @@ type recipeBuilder interface {
 }
 
 // shimUnderTest reports whether the builds go to a renderer at
-// TRMNL_RENDER_URL.
+// STELA_RENDER_URL.
 func shimUnderTest() bool {
-	return os.Getenv("TRMNL_RENDER_URL") != ""
+	return os.Getenv("STELA_RENDER_URL") != ""
 }
 
 // hostSandbox returns a Sandbox that runs builds on this host with the tools
@@ -47,7 +47,7 @@ func hostSandbox(t *testing.T) *Sandbox {
 	// These tests run only when asked for, with the trmnlp tag, so a host
 	// that cannot run them fails them rather than skipping.
 	if _, err := ProbeSandbox(); err != nil {
-		t.Fatalf("no sandbox can start on this host; set TRMNL_RENDER_URL to test a renderer instead: %v", err)
+		t.Fatalf("no sandbox can start on this host; set STELA_RENDER_URL to test a renderer instead: %v", err)
 	}
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -81,7 +81,7 @@ func hostSandbox(t *testing.T) *Sandbox {
 func buildRecipe(t *testing.T, files map[string]string) (string, map[string][]byte) {
 	t.Helper()
 	var b recipeBuilder
-	if url := os.Getenv("TRMNL_RENDER_URL"); url != "" {
+	if url := os.Getenv("STELA_RENDER_URL"); url != "" {
 		b = &Client{URL: url, HTTP: &http.Client{Timeout: 3 * time.Minute}}
 	} else {
 		b = hostSandbox(t)
@@ -117,8 +117,8 @@ func buildWith(t *testing.T, b recipeBuilder, files map[string]string) (string, 
 // TestRendererImage builds a small recipe. To build it in a renderer
 // container, start one, then run:
 //
-//	docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 trmnl-byos-render
-//	TRMNL_RENDER_URL=http://localhost:8081 go test -tags trmnlp -run TestRendererImage ./internal/render/
+//	docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 stela-render
+//	STELA_RENDER_URL=http://localhost:8081 go test -tags trmnlp -run TestRendererImage ./internal/render/
 func TestRendererImage(t *testing.T) {
 	const settings = "strategy: static\nstatic_data: '{\"name\": \"renderer\"}'\nframework_version: latest\nrefresh_interval: 15\ncustom_fields: []\n"
 	const view = `<div class="layout layout--col"><span class="title">Hello, {{ name }}</span><span class="description">{{ trmnl.user.time_zone_iana }}</span></div>`
@@ -133,7 +133,7 @@ func TestRendererImage(t *testing.T) {
 			t.Errorf("%s: %dx%d, %v", layout, cfg.Width, cfg.Height, err)
 		}
 	}
-	if err := os.WriteFile(os.TempDir()+"/trmnl-render-full.png", got["full"], 0o600); err != nil {
+	if err := os.WriteFile(os.TempDir()+"/stela-render-full.png", got["full"], 0o600); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -192,8 +192,8 @@ for top, dirs, files in os.walk("/"):
 // nor finds it. To check a renderer container, start it as the Compose file
 // does, with a read-only root file system:
 //
-//	docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 trmnl-byos-render
-//	TRMNL_RENDER_URL=http://localhost:8081 go test -tags trmnlp -run TestRendererLeavesNothing ./internal/render/
+//	docker run --rm --read-only --tmpfs /tmp:mode=1777,size=1g -p 8081:8081 stela-render
+//	STELA_RENDER_URL=http://localhost:8081 go test -tags trmnlp -run TestRendererLeavesNothing ./internal/render/
 func TestRendererLeavesNothing(t *testing.T) {
 	const settings = "strategy: static\nstatic_data: '{\"name\": \"renderer\"}'\nframework_version: latest\nrefresh_interval: 15\ncustom_fields: []\n"
 	recipe := func(transform string) map[string]string {

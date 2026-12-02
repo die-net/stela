@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/device"
+	"github.com/die-net/stela/internal/device"
 )
 
 // TestAdvanceCommands checks each button command from a cursor at the first

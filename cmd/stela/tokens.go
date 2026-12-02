@@ -9,7 +9,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/apitoken"
+	"github.com/die-net/stela/internal/apitoken"
 )
 
 func tokens(ctx context.Context, args []string, out io.Writer) error {
@@ -26,7 +26,7 @@ func tokenAdd(ctx context.Context, args []string, out io.Writer) error {
 	name := fs.String("name", "", "name of the token, such as the script that uses it")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if *name == "" || fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos token add [-data dir] -name name")
+		return errors.New("usage: stela token add [-data dir] -name name")
 	}
 	client, err := openDB(ctx, *data)
 	if err != nil {

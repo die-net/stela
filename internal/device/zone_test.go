@@ -10,8 +10,8 @@ import (
 	"time"
 	_ "time/tzdata" // So the zones the tests name load on any host.
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // TestUpdateZoneLocale checks that Update sets a time zone and a locale,
@@ -21,7 +21,7 @@ func TestUpdateZoneLocale(t *testing.T) {
 	t.Parallel()
 	s := func(v string) *string { return &v }
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func TestSettingsStateZoneLocale(t *testing.T) {
 func TestUpdateStaleZoneLocale(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36,7 +36,7 @@ func TestResolve(t *testing.T) {
 }
 
 // releaseFlag is the linker flag that sets release, without its value.
-const releaseFlag = "-X github.com/die-net/trmnl-byos-go/internal/version.release="
+const releaseFlag = "-X github.com/die-net/stela/internal/version.release="
 
 // TestReleaseFlag checks that the linker flag release builds pass sets
 // the version, so a rename of release cannot leave every release saying

@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 func TestButtonDefaults(t *testing.T) {
@@ -36,7 +36,7 @@ func TestUpdateButtons(t *testing.T) {
 	t.Parallel()
 	s := func(v string) *string { return &v }
 	ctx := t.Context()
-	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(ctx, filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

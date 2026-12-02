@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/apitoken"
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/apitoken"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
+	"github.com/die-net/stela/internal/settings"
 )
 
 const testPassword = "correct horse battery"
@@ -32,7 +32,7 @@ var t0 = time.Unix(1_000_000, 0)
 
 func openTest(t *testing.T) *db.Client {
 	t.Helper()
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -436,7 +436,7 @@ func TestCookie(t *testing.T) {
 	t.Parallel()
 	for _, secure := range []bool{false, true} {
 		c := NewCookie("tok", secure)
-		if c.Name != "trmnl_session" || c.Value != "tok" || c.Path != "/" || !c.HttpOnly ||
+		if c.Name != "stela_session" || c.Value != "tok" || c.Path != "/" || !c.HttpOnly ||
 			c.SameSite != http.SameSiteLaxMode || c.Secure != secure || c.MaxAge != 30*24*3600 {
 			t.Errorf("secure=%v: cookie %+v", secure, c)
 		}

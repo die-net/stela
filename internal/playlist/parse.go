@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 // MaxDuration is the longest time an item may be given, which also keeps a

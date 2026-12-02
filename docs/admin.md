@@ -1,6 +1,6 @@
 # Admin guide
 
-This guide covers running a trmnl-byos server day to day: the web UI, the command line, devices, recipes and playlists, firmware updates, settings, and the JSON API. To install the server and set up your first device, see [setup](setup.md). How each part works inside is in [architecture](architecture.md).
+This guide covers running a Stela server day to day: the web UI, the command line, devices, recipes and playlists, firmware updates, settings, and the JSON API. To install the server and set up your first device, see [setup](setup.md). How each part works inside is in [architecture](architecture.md).
 
 The examples use `ABC123` for a device's friendly ID. Use your own device's.
 
@@ -9,28 +9,28 @@ The examples use `ABC123` for a device's friendly ID. Use your own device's.
 Everything here can be done three ways, and all three apply the same checks:
 
 - **The web UI**, on the server's port, after you sign in with the admin password.
-- **The command line**, `trmnl-byos <command>`, run on the server's machine against its data directory.
+- **The command line**, `stela <command>`, run on the server's machine against its data directory.
 - **The JSON API** at `/api/v1`, with an API token, for scripts.
 
 Setting the admin password and managing API tokens are only on the command line. Calibration is on the command line and in the API, not in the web UI. Pushing data to a recipe is only in the API.
 
 ### Running commands
 
-Every command but `proxy`, `doctor` and `version` takes `-data DIR`, the server's data directory, which is `data` unless you give another. Give the same directory the server uses. The examples here use `/var/lib/trmnl-byos`, as [setup](setup.md#server-only) does. A command given a directory with no database fails with "no database at PATH: pass the -data directory the server uses", and creates nothing. Only `serve` creates the database, so start it once before you run any other command but `doctor`. In Compose, wait for the server container to start first.
+Every command but `proxy`, `doctor` and `version` takes `-data DIR`, the server's data directory, which is `data` unless you give another. Give the same directory the server uses. The examples here use `/var/lib/stela`, as [setup](setup.md#server-only) does. A command given a directory with no database fails with "no database at PATH: pass the -data directory the server uses", and creates nothing. Only `serve` creates the database, so start it once before you run any other command but `doctor`. In Compose, wait for the server container to start first.
 
 In the Compose setup, run each command inside the server's container, where the default data directory is the server's:
 
 ```bash
-docker compose -f deploy/compose.yaml exec server trmnl-byos device list
+docker compose -f deploy/compose.yaml exec server stela device list
 ```
 
 To install a recipe from a file, copy the file into the container first with `docker compose -f deploy/compose.yaml cp`.
 
 The command line is a separate process from the server. A change it makes that needs a new render, such as an instance edit, is found at the server's next scheduler check, at most 30 seconds later, and a device shows it at its next wake after the render. A change made in the web UI or the API wakes the scheduler at once. Blocks, calibration, and a device's sleep window, button and double-click settings need no render, and take effect at the device's next wake.
 
-Run `trmnl-byos -h` for the list of commands, `trmnl-byos <command> -h` for a command's subcommands, and `trmnl-byos <command> <subcommand> -h` for a subcommand's flags. Each of them prints its usage and exits 0.
+Run `stela -h` for the list of commands, `stela <command> -h` for a command's subcommands, and `stela <command> <subcommand> -h` for a subcommand's flags. Each of them prints its usage and exits 0.
 
-`trmnl-byos version` prints the binary's version, such as `v0.1.0`. A binary built from source prints the Go module version of its commit, or `dev` when Go recorded none. `serve` logs the version at startup.
+`stela version` prints the binary's version, such as `v0.1.0`. A binary built from source prints the Go module version of its commit, or `dev` when Go recorded none. `serve` logs the version at startup.
 
 Put flags before the arguments, as in the examples here. `device set`, `instance set`, `firmware device`, `firmware rollout`, `firmware cancel` and every `playlist` subcommand but `add`, `list` and `remove` also take flags after an argument or between arguments. The [command reference](#command-reference) at the end lists every command.
 
@@ -39,10 +39,10 @@ Put flags before the arguments, as in the examples here. `device set`, `instance
 The web UI signs in with one admin password. Set it, or change it, on the server:
 
 ```bash
-trmnl-byos password -data /var/lib/trmnl-byos
+stela password -data /var/lib/stela
 ```
 
-It asks twice without echo. From a script, pipe the password in as one line: `printf '%s\n' "$PW" | trmnl-byos password -data /var/lib/trmnl-byos`.
+It asks twice without echo. From a script, pipe the password in as one line: `printf '%s\n' "$PW" | stela password -data /var/lib/stela`.
 
 - It must be from `min_password_length` to 1024 bytes. That setting is 12 unless you change it (see [Settings](#settings)). The minimum applies only when a password is set, so a shorter one set earlier still works.
 - If the server can be reached from the internet, use a long password, such as four or more random words. The server doesn't lock out or rate-limit sign-in attempts, so a short password can be guessed.
@@ -50,11 +50,11 @@ It asks twice without echo. From a script, pipe the password in as one line: `pr
 - A signed-in session lasts 30 days from its last use.
 - A signed-in session also works for `/api/v1`, so the web UI's browser can call the API.
 
-Until a password is set, a sign-in attempt fails with a message that says to run `trmnl-byos password`.
+Until a password is set, a sign-in attempt fails with a message that says to run `stela password`.
 
 ### Checking the server with doctor
 
-`trmnl-byos doctor` checks whether the host can run recipe builds. It takes `serve`'s flags (see [setup](setup.md#settings-and-secrets)), so run it with the same command line as `serve`. It never starts the server, and makes nothing in the data directory, which need not exist yet. It writes one line per check:
+`stela doctor` checks whether the host can run recipe builds. It takes `serve`'s flags (see [setup](setup.md#settings-and-secrets)), so run it with the same command line as `serve`. It never starts the server, and makes nothing in the data directory, which need not exist yet. It writes one line per check:
 
 ```
 pass|fail|warn|n/a|skip|note  <name>: <detail>
@@ -62,7 +62,7 @@ pass|fail|warn|n/a|skip|note  <name>: <detail>
 
 The detail of a failing check has the fix. It exits non-zero when a check that builds need fails. A `warn` does not change the exit status.
 
-With `-render-url`, it checks that the renderer answers a GET at that URL (any HTTP status means it is there). It says that `trmnl-render` checks its own user, writable places and processes when it starts and refuses to start otherwise, and that the deployment gives the network, the limits and what it can read. It checks none of those.
+With `-render-url`, it checks that the renderer answers a GET at that URL (any HTTP status means it is there). It says that `stela render` checks its own user, writable places and processes when it starts and refuses to start otherwise, and that the deployment gives the network, the limits and what it can read. It checks none of those.
 
 Without `-render-url`, it checks the sandbox on this host:
 
@@ -85,7 +85,7 @@ Open the server's address in a browser, such as `http://192.168.1.10:8080`, and 
 - **A device's page.** Its screen, its facts, and the playlist it would show now. A form for its name, firmware updates and pin, panel profile and palette, time zone and locale, sleep window, and what a button press and a double-click do. The order of its playlists. Block, unblock or delete it.
 - **Recipes.** Every recipe with its instances, the playlists that show them, when each last rendered and why a build failed. Upload a recipe zip. Remove an instance, once no playlist shows it.
 - **A recipe's page.** Add an instance, with a control for each of the recipe's custom fields. Replace the recipe's files with a new zip.
-- **An instance's page.** Edit its name, palette and fields, and see how its builds stand. When the host cannot start a sandbox, it says "Builds cannot start: REASON; run trmnl-byos doctor on the server to see why" until a sandbox starts again. A build failed with "the server stopped during this build" was running when the server stopped. After a planned restart that is expected, and the next build clears it.
+- **An instance's page.** Edit its name, palette and fields, and see how its builds stand. When the host cannot start a sandbox, it says "Builds cannot start: REASON; run stela doctor on the server to see why" until a sandbox starts again. A build failed with "the server stopped during this build" was running when the server stopped. After a planned restart that is expected, and the next build clears it.
 - **Playlists.** Every playlist with its schedule, devices and items. Create a playlist. Move, hide, show and remove items.
 - **A playlist's page.** Its name and schedule, its items, adding an item, and linking or unlinking devices.
 - **Firmware.** Every build with its rollout stage. Upload a build.
@@ -101,7 +101,7 @@ Times show in your browser's time zone. Every delete goes through a confirm page
 A new device registers only while the join window is open. Open it for 10 minutes from the Devices page, or:
 
 ```bash
-trmnl-byos join -data /var/lib/trmnl-byos -for 10m
+stela join -data /var/lib/stela -for 10m
 ```
 
 `-for 0` closes it. The API has `GET` and `PUT /api/v1/join` with `{"for_seconds": 600}`. [Setup](setup.md#first-device) walks through a first device.
@@ -111,7 +111,7 @@ A device that tries while the window is closed shows "Not registered" with its M
 ### Listing devices
 
 ```bash
-trmnl-byos device list -data /var/lib/trmnl-byos
+stela device list -data /var/lib/stela
 ```
 
 It lists registered devices with their battery, signal and wake time. `serve -debug` logs each device request's headers, without its token.
@@ -121,7 +121,7 @@ It lists registered devices with their battery, signal and wake time. `serve -de
 `device set` changes only the settings you give it. It takes a friendly ID or a MAC:
 
 ```bash
-trmnl-byos device set -data /var/lib/trmnl-byos -name Kitchen -zone America/Los_Angeles ABC123
+stela device set -data /var/lib/stela -name Kitchen -zone America/Los_Angeles ABC123
 ```
 
 | Flag | What it sets |
@@ -142,10 +142,10 @@ The device's page in the web UI has the same settings, and so does `PATCH /api/v
 ### Removing and blocking devices
 
 ```bash
-trmnl-byos device delete -data /var/lib/trmnl-byos ABC123
-trmnl-byos device block -data /var/lib/trmnl-byos ABC123
-trmnl-byos device unblock -data /var/lib/trmnl-byos ABC123
-trmnl-byos device blocked -data /var/lib/trmnl-byos
+stela device delete -data /var/lib/stela ABC123
+stela device block -data /var/lib/stela ABC123
+stela device unblock -data /var/lib/stela ABC123
+stela device blocked -data /var/lib/stela
 ```
 
 - `delete` (a friendly ID or a MAC) removes a device with its state and renders. Its next request resets it: it erases its key, Wi-Fi settings and server URL, and starts its setup portal. To re-pair it, open the join window and set it up again as in [First device](setup.md#first-device). It then registers as a new device. If it was a firmware rollout's canary, that rollout is deleted too.
@@ -160,7 +160,7 @@ To keep a device out for good, delete it and block its MAC. The API has `DELETE 
 A device with no playlist items shows a "Connected" screen with its friendly ID and a row of gray swatches. One whose playlists have nothing scheduled now shows "Nothing scheduled now" instead. A panel in its gray mode shows each swatch as a different shade.
 
 ```bash
-trmnl-byos calibrate -data /var/lib/trmnl-byos -for 30m ABC123
+stela calibrate -data /var/lib/stela -for 30m ABC123
 ```
 
 `calibrate` shows a device a gray calibration screen from its next wake, for 30 minutes by default. Press the device's button to wake it now. The API has `POST /api/v1/devices/{id}/calibrate` with `dot` and `for_seconds`.
@@ -176,8 +176,8 @@ A recipe is a TRMNL plugin: a `settings.yml`, Liquid templates and optional tran
 Install a recipe from a directory or a zip, such as one from TRMNL's recipe pages or GitHub:
 
 ```bash
-trmnl-byos recipe add -data /var/lib/trmnl-byos path/to/recipe.zip
-trmnl-byos recipe list -data /var/lib/trmnl-byos
+stela recipe add -data /var/lib/stela path/to/recipe.zip
+stela recipe list -data /var/lib/stela
 ```
 
 The Recipes page uploads a zip too, and so does `POST /api/v1/recipes`. A zip may be up to 8 MB. An upload that is not a valid recipe is refused with the reason.
@@ -185,7 +185,7 @@ The Recipes page uploads a zip too, and so does `POST /api/v1/recipes`. A zip ma
 To replace a recipe's files and keep its ID and instances:
 
 ```bash
-trmnl-byos recipe replace -data /var/lib/trmnl-byos 1 path/to/new.zip
+stela recipe replace -data /var/lib/stela 1 path/to/new.zip
 ```
 
 With no path, `replace` uses the path the recipe was installed from. An uploaded recipe has none, so it needs a path. The recipe's page in the web UI and `PUT /api/v1/recipes/{id}` replace from an upload. Each instance keeps its values, and the answer lists any value the new files no longer accept.
@@ -193,7 +193,7 @@ With no path, `replace` uses the path the recipe was installed from. An uploaded
 ### Adding an instance
 
 ```bash
-trmnl-byos instance add -data /var/lib/trmnl-byos -recipe 1 -field city=Zurich -field-file api_key=key.txt
+stela instance add -data /var/lib/stela -recipe 1 -field city=Zurich -field-file api_key=key.txt
 ```
 
 | Flag | What it does |
@@ -212,16 +212,16 @@ trmnl-byos instance add -data /var/lib/trmnl-byos -recipe 1 -field city=Zurich -
 ### Changing and removing an instance
 
 ```bash
-trmnl-byos instance set -data /var/lib/trmnl-byos 1 -field city=Bern -clear units
-trmnl-byos instance list -data /var/lib/trmnl-byos
-trmnl-byos instance remove -data /var/lib/trmnl-byos 1
+stela instance set -data /var/lib/stela 1 -field city=Bern -clear units
+stela instance list -data /var/lib/stela
+stela instance remove -data /var/lib/stela 1
 ```
 
 `instance set` takes the same `-name`, `-palette`, `-field`, `-field-file` and `-secret` flags, and changes only what it is given. `-clear k` clears a field, a secret one too. `-plain k` unmarks a secret field, which needs a new value or `-clear` in the same command, since a secret is never shown back. A change of a field renders the instance again. `instance remove` deletes an instance and its renders, and is refused while a playlist shows it.
 
 ### Secret fields
 
-A recipe's `password` fields, and the fields you mark secret, are stored encrypted with `TRMNL_SECRET_KEY`. Set that key before you add one (see [setup](setup.md#settings-and-secrets)). A secret must be at least 6 characters. It is never shown back, in the web UI, the API or a build log.
+A recipe's `password` fields, and the fields you mark secret, are stored encrypted with `STELA_SECRET_KEY`. Set that key before you add one (see [setup](setup.md#settings-and-secrets)). A secret must be at least 6 characters. It is never shown back, in the web UI, the API or a build log.
 
 Without the key, an instance with no secrets works as usual, but giving it a secret is refused. One that has secrets can still be renamed or given another palette, but a change of any of its values is refused. If the key changes, the old secrets cannot be read. Create the instance again with its secrets.
 
@@ -232,7 +232,7 @@ A device shows the first of its playlists that is scheduled now and has an item 
 ### Adding items
 
 ```bash
-trmnl-byos playlist add -data /var/lib/trmnl-byos -device ABC123 -instance 1 -duration 15m
+stela playlist add -data /var/lib/stela -device ABC123 -instance 1 -duration 15m
 ```
 
 Each `playlist add` appends an item. The playlist is named by `-playlist`, or the device's friendly ID by default, and is created if it is new. `-device` links the playlist to that device, last in its order, if it is not linked already. `-duration 0` keeps an item until a button press.
@@ -240,11 +240,11 @@ Each `playlist add` appends an item. The playlist is named by `-playlist`, or th
 ### Changing items
 
 ```bash
-trmnl-byos playlist list -data /var/lib/trmnl-byos
-trmnl-byos playlist move -data /var/lib/trmnl-byos 3 0
-trmnl-byos playlist set -data /var/lib/trmnl-byos 3 -hidden
-trmnl-byos playlist set -data /var/lib/trmnl-byos 3 -days mon,tue,wed,thu,fri -window 09:00-17:00
-trmnl-byos playlist remove -data /var/lib/trmnl-byos 3
+stela playlist list -data /var/lib/stela
+stela playlist move -data /var/lib/stela 3 0
+stela playlist set -data /var/lib/stela 3 -hidden
+stela playlist set -data /var/lib/stela 3 -days mon,tue,wed,thu,fri -window 09:00-17:00
+stela playlist remove -data /var/lib/stela 3
 ```
 
 - `list` shows every playlist's schedule and each item's ID, index, schedule and hidden flag.
@@ -268,12 +268,12 @@ Days and hours are read in the device's time zone. A device shows its first play
 ### Whole playlists and their devices
 
 ```bash
-trmnl-byos playlist create -data /var/lib/trmnl-byos Evening
-trmnl-byos playlist rename -data /var/lib/trmnl-byos Evening Night
-trmnl-byos playlist link -data /var/lib/trmnl-byos Night ABC123
-trmnl-byos playlist order -data /var/lib/trmnl-byos Night ABC123 1 0
-trmnl-byos playlist unlink -data /var/lib/trmnl-byos Night ABC123
-trmnl-byos playlist delete -data /var/lib/trmnl-byos Night
+stela playlist create -data /var/lib/stela Evening
+stela playlist rename -data /var/lib/stela Evening Night
+stela playlist link -data /var/lib/stela Night ABC123
+stela playlist order -data /var/lib/stela Night ABC123 1 0
+stela playlist unlink -data /var/lib/stela Night ABC123
+stela playlist delete -data /var/lib/stela Night
 ```
 
 - `create NAME` makes an empty playlist. A name is 1 to 64 bytes and unique.
@@ -290,10 +290,10 @@ The web UI's Playlists page does all of this, and a device's page reorders its p
 A device installs firmware only when you ask. Only add a build made for the device's exact firmware model, the `Model` header it sends. `firmware list` and `device list` show it. The firmware does not check the board it installs onto, so a build for another board on the same chip installs and can leave the device needing a USB cable. The server checks the chip and the file's structure, not the board.
 
 ```bash
-trmnl-byos firmware add -data /var/lib/trmnl-byos -model xiao_epaper_display -version 1.8.19 FW1.8.19.bin
-trmnl-byos firmware device -data /var/lib/trmnl-byos -updates on ABC123
-trmnl-byos firmware rollout -data /var/lib/trmnl-byos -canary ABC123 1
-trmnl-byos firmware list -data /var/lib/trmnl-byos
+stela firmware add -data /var/lib/stela -model xiao_epaper_display -version 1.8.19 FW1.8.19.bin
+stela firmware device -data /var/lib/stela -updates on ABC123
+stela firmware rollout -data /var/lib/stela -canary ABC123 1
+stela firmware list -data /var/lib/stela
 ```
 
 - `firmware add` takes the app image TRMNL publishes for OTA, the `firmware.bin` of a build, not the merged flash image. It accepts only the models in the chip table in [architecture](architecture.md#firmware-updates). `-version` is the dotted version from the release's file name, and can be left out only when the file itself holds a plain version. Nothing is offered after `add`.
@@ -323,9 +323,9 @@ A few values can change while the server runs, with no restart:
 The locales are cs, da, de, de-AT, en, en-AU, en-GB, es-ES, fr, he, hu, id, is, it, ja, ko, lt, nl, no, pl, pt-BR, ro, ru, sk, sv, uk, zh-CN and zh-HK.
 
 ```bash
-trmnl-byos setting list -data /var/lib/trmnl-byos
-trmnl-byos setting set -data /var/lib/trmnl-byos refresh_seconds 600
-trmnl-byos setting reset -data /var/lib/trmnl-byos refresh_seconds
+stela setting list -data /var/lib/stela
+stela setting set -data /var/lib/stela refresh_seconds 600
+stela setting reset -data /var/lib/stela refresh_seconds
 ```
 
 `list` shows each value, its default, and whether it is the default. A stored value that is not usable shows as `bad`, with a note, and the default is used until you set or reset it. `reset` goes back to the default. The Settings page has the same. The API reads and changes settings with `GET` and `PATCH /api/v1/settings`, but cannot reset one. A field left out of a `PATCH` is kept, and a bad one changes nothing.
@@ -341,7 +341,7 @@ Most of what the web UI and the command line do to a running server's data, a sc
 Create a token on the server. It is shown once:
 
 ```bash
-trmnl-byos token add -data /var/lib/trmnl-byos -name my-script
+stela token add -data /var/lib/stela -name my-script
 ```
 
 `token list` shows each token's name and when it was last used, and `token remove my-script` revokes one. Only a token's SHA-256 is stored. Send the token as a bearer token:
@@ -406,7 +406,7 @@ curl -H "Authorization: Bearer $TOKEN" -X PATCH -d '{"refresh_seconds": 600}' ht
 
 `mark_secret` maps a keyname to `true` to store its value encrypted, or `false` to unmark it. Unmarking a field that has a value needs a new value or a `clear` in the same request, since a secret is never shown back. In a `PATCH`, `""` or `[]` clears a plain field.
 
-Secret values are never returned. An instance's JSON has `secret_fields`, the names of the secret fields that are set, and `secret_keys`, the names marked secret, set or not. `secret_fields` is `null`, not a list, when the instance's sealed secrets cannot be opened. That happens when the server has no `TRMNL_SECRET_KEY`, or when the key changed, since the names cannot be read without the right key.
+Secret values are never returned. An instance's JSON has `secret_fields`, the names of the secret fields that are set, and `secret_keys`, the names marked secret, set or not. `secret_fields` is `null`, not a list, when the instance's sealed secrets cannot be opened. That happens when the server has no `STELA_SECRET_KEY`, or when the key changed, since the names cannot be read without the right key.
 
 ## Pushing data to a recipe
 

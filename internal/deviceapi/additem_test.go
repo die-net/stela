@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/playlist"
 )
 
 // itemDuration is how long the items of these tests show.

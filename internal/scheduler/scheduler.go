@@ -30,15 +30,15 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/device"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/device"
+	"github.com/die-net/stela/internal/imagestore"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/secrets"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // maxRetryAfter is the longest wait between builds of a target that keeps

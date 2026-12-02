@@ -17,7 +17,7 @@ import (
 
 // RequireEnv is the variable that, set to 1, makes a test that cannot start
 // a sandbox fail rather than skip.
-const RequireEnv = "TRMNL_TEST_REQUIRE_SANDBOX"
+const RequireEnv = "STELA_TEST_REQUIRE_SANDBOX"
 
 // Unavailable ends the test, which needs a sandbox, because err says none
 // can start here: with t.Fatal when RequireEnv is 1, and t.Skip otherwise.
@@ -30,7 +30,7 @@ func Unavailable(t testing.TB, err error) {
 }
 
 // ProfileDirEnv names a directory WriteProbeProfile writes into.
-const ProfileDirEnv = "TRMNL_TEST_APPARMOR_DIR"
+const ProfileDirEnv = "STELA_TEST_APPARMOR_DIR"
 
 // WriteProbeProfile writes the AppArmor profile for this test binary, from
 // sandbox.AppArmorProfile, which is the one sandbox.Probe prints and doctor

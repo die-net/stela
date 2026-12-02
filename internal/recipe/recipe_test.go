@@ -17,15 +17,15 @@ import (
 	"testing/iotest"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/errkind"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/errkind"
 )
 
 const settingsYML = "---\nstrategy: polling\nname: Test Recipe\nrefresh_interval: 60\ncustom_fields:\n- keyname: city\n  field_type: string\n"
 
 func openDB(t *testing.T) *db.Client {
 	t.Helper()
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

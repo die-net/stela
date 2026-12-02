@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/locale"
-	"github.com/die-net/trmnl-byos-go/internal/settings"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/locale"
+	"github.com/die-net/stela/internal/settings"
 )
 
 // storedSettings returns the settings as they are stored, by key.
@@ -36,7 +36,7 @@ func TestSettingsPage(t *testing.T) {
 	body := w.Body.String()
 	for _, want := range []string{
 		"<h1>Settings</h1>",
-		`id="refresh_seconds"`, "<h2>Refresh interval</h2>", "<code>trmnl-byos password</code>",
+		`id="refresh_seconds"`, "<h2>Refresh interval</h2>", "<code>stela password</code>",
 		`id="min_password_length"`, "<h2>Minimum password length</h2>",
 		`<code>refresh_seconds</code></p>`, `<code>min_password_length</code>`,
 		`name="value" type="number" min="1" max="31536000" step="1" inputmode="numeric" required value="900"`,

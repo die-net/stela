@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/recipe"
 )
 
 // replaceRecipeFiles makes revision 2 of the recipe, as a replace does.

@@ -15,8 +15,8 @@ import (
 
 	"github.com/die-net/sandbox"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/render"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/render"
 )
 
 // errDoctorFailed is what doctor returns when a check that builds need
@@ -78,7 +78,7 @@ func doctor(ctx context.Context, args []string, out io.Writer) error {
 	fs, f := newServeFlags("doctor")
 	_ = fs.Parse(args) // ExitOnError exits on a parse error.
 	if fs.NArg() != 0 {
-		return errors.New("usage: trmnl-byos doctor [serve's flags]")
+		return errors.New("usage: stela doctor [serve's flags]")
 	}
 	if err := f.check(); err != nil {
 		return err
@@ -114,13 +114,13 @@ func doctorShim(ctx context.Context, r *report, url string) {
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		r.line("fail", "renderer.answers", fmt.Sprintf("%v; start trmnl-render, or point -render-url at it", err))
+		r.line("fail", "renderer.answers", fmt.Sprintf("%v; start stela render, or point -render-url at it", err))
 		return
 	}
 	_ = resp.Body.Close()
 	// The shim serves only POST /build, so any status means it is there.
 	r.line("pass", "renderer.answers", "GET / answered "+resp.Status)
-	r.line("skip", "renderer.isolation", "trmnl-render checks its own user, the places it can write and the processes of its user when it starts, and refuses to start if they are wrong. Its log says why. The network, its limits and what it can read are the deployment's to give (see Renderer under its own user account in docs/setup.md)")
+	r.line("skip", "renderer.isolation", "stela render checks its own user, the places it can write and the processes of its user when it starts, and refuses to start if they are wrong. Its log says why. The network, its limits and what it can read are the deployment's to give (see Renderer under its own user account in docs/setup.md)")
 }
 
 // doctorSandbox checks that each build's sandbox can start on this host,
@@ -189,7 +189,7 @@ func doctorSandbox(ctx context.Context, r *report, f *serveFlags) error {
 	if _, err := os.Stat(f.data); err != nil {
 		r.line("warn", "server.data", fmt.Sprintf("%v. serve makes it when it first starts. Pass the -data directory the server uses", err))
 	}
-	scratch, err := os.MkdirTemp("", "trmnl-byos-doctor-")
+	scratch, err := os.MkdirTemp("", "stela-doctor-")
 	if err != nil {
 		return fmt.Errorf("make doctor's scratch directory: %w", err)
 	}

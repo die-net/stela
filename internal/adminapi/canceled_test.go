@@ -10,7 +10,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/testutil/testlog"
+	"github.com/die-net/stela/internal/testutil/testlog"
 )
 
 // TestRequestEnded checks that a request whose context ended while it read

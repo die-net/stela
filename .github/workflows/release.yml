@@ -65,7 +65,7 @@ jobs:
   binaries:
     needs: test
     runs-on: ubuntu-latest
-    # A snapshot build of both binaries for both platforms takes 20
+    # A snapshot build for both platforms takes about 20
     # seconds on a laptop.
     timeout-minutes: 15
     permissions:
@@ -101,9 +101,9 @@ jobs:
       fail-fast: true
       matrix:
         image:
-          - name: trmnl-byos
+          - name: stela
             dockerfile: deploy/server/Dockerfile
-          - name: trmnl-byos-render
+          - name: stela-render
             dockerfile: deploy/renderer/Dockerfile
         platform:
           - platform: linux/amd64
@@ -152,8 +152,8 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           # The arch comes first, so each image's pattern in the manifest
-          # job ends with its whole name: trmnl-byos is a prefix of
-          # trmnl-byos-render.
+          # job ends with its whole name: stela is a prefix of
+          # stela-render.
           name: digests-${{ matrix.platform.arch }}-${{ matrix.image.name }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
@@ -164,7 +164,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        image: [trmnl-byos, trmnl-byos-render]
+        image: [stela, stela-render]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

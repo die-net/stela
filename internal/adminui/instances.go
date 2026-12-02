@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/recipe"
 )
 
 // instanceEdit is an instance as its edit page shows it.

@@ -21,8 +21,8 @@ func TestRenderOutage(t *testing.T) {
 		{name: "empty", problem: func() string { return "" }},
 		{
 			name:    "a reason",
-			problem: func() string { return "no bubblewrap; run trmnl-byos doctor on the server to see why" },
-			want:    `<p class="error">Builds cannot start: no bubblewrap; run trmnl-byos doctor on the server to see why</p>`,
+			problem: func() string { return "no bubblewrap; run stela doctor on the server to see why" },
+			want:    `<p class="error">Builds cannot start: no bubblewrap; run stela doctor on the server to see why</p>`,
 		},
 		{
 			name:    "a reason with markup",

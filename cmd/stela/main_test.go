@@ -17,10 +17,10 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/testutil/testlog"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/imagestore"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/testutil/testlog"
 )
 
 // dataDir returns a data directory holding an empty database, as one the
@@ -121,7 +121,7 @@ func TestGroupStopsWhenServerCannotListen(t *testing.T) {
 	}
 	defer busy.Close()
 
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestCommandsRefuseMissingDatabase(t *testing.T) {
 			if !errors.Is(err, db.ErrNoDatabase) {
 				t.Fatalf("err = %v, want one wrapping db.ErrNoDatabase", err)
 			}
-			want := "no database at " + filepath.Join(data, "trmnl.db") + ": pass the -data directory the server uses"
+			want := "no database at " + filepath.Join(data, "stela.db") + ": pass the -data directory the server uses"
 			if err.Error() != want {
 				t.Errorf("err = %q, want %q", err, want)
 			}
@@ -298,7 +298,7 @@ func TestServeFailureIsNotShutdown(t *testing.T) {
 // by a shutdown while it reads, returns without logging an error.
 func TestExpireLoopCanceledIsNotAnError(t *testing.T) {
 	t.Parallel()
-	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "trmnl.db"))
+	client, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "stela.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -380,7 +380,7 @@ func TestGroupHelp(t *testing.T) {
 				if err := group.run(t.Context(), args, &out); err != nil {
 					t.Errorf("error = %v, want none", err)
 				}
-				if want := "usage: trmnl-byos " + group.name + " <"; !strings.HasPrefix(out.String(), want) {
+				if want := "usage: stela " + group.name + " <"; !strings.HasPrefix(out.String(), want) {
 					t.Errorf("output = %q, want it to start %q", out.String(), want)
 				}
 			})
@@ -390,7 +390,7 @@ func TestGroupHelp(t *testing.T) {
 				t.Parallel()
 				var out strings.Builder
 				err := group.run(t.Context(), args, &out)
-				if err == nil || !strings.HasPrefix(err.Error(), "usage: trmnl-byos "+group.name+" <") {
+				if err == nil || !strings.HasPrefix(err.Error(), "usage: stela "+group.name+" <") {
 					t.Errorf("error = %v, want the usage", err)
 				}
 				if out.Len() != 0 {

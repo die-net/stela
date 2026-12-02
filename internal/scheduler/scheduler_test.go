@@ -17,13 +17,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/imagestore"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/recipe"
-	"github.com/die-net/trmnl-byos-go/internal/render"
-	"github.com/die-net/trmnl-byos-go/internal/secrets"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/imagestore"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/recipe"
+	"github.com/die-net/stela/internal/render"
+	"github.com/die-net/stela/internal/secrets"
 )
 
 type harness struct {
@@ -74,7 +74,7 @@ func newHarness(t *testing.T) *harness {
 	t.Cleanup(srv.Close)
 
 	var err error
-	if h.db, err = db.Open(t.Context(), filepath.Join(dir, "trmnl.db")); err != nil {
+	if h.db, err = db.Open(t.Context(), filepath.Join(dir, "stela.db")); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = h.db.Close() })

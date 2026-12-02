@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/playlist"
 )
 
 // scheduleJSON is when a playlist or an item is active, as playlist.Schedule

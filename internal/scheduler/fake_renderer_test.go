@@ -12,7 +12,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/die-net/trmnl-byos-go/internal/render"
+	"github.com/die-net/stela/internal/render"
 )
 
 var (

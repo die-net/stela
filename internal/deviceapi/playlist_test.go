@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
-	"github.com/die-net/trmnl-byos-go/internal/playlist"
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/db"
+	"github.com/die-net/stela/internal/playlist"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 // playlistDevice registers testMAC with a playlist of two instances of an

@@ -1,4 +1,4 @@
-# Builds trmnl-byos's images from this checkout, in place of the ones a
+# Builds Stela's images from this checkout, in place of the ones a
 # release publishes. Use it on top of compose.yaml, from the repository
 # root:
 #
@@ -8,19 +8,19 @@
 # published image.
 services:
   server:
-    image: trmnl-byos:local
+    image: stela:local
     build:
       context: ..
       dockerfile: deploy/server/Dockerfile
 
   proxy:
-    image: trmnl-byos:local
+    image: stela:local
     build:
       context: ..
       dockerfile: deploy/server/Dockerfile
 
   renderer:
-    image: trmnl-byos-render:local
+    image: stela-render:local
     build:
       context: ..
       dockerfile: deploy/renderer/Dockerfile

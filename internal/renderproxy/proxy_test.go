@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/die-net/trmnl-byos-go/internal/cache"
-	"github.com/die-net/trmnl-byos-go/internal/guard"
+	"github.com/die-net/stela/internal/cache"
+	"github.com/die-net/stela/internal/guard"
 )
 
 // origin is an HTTPS server that stands in for every upstream host and

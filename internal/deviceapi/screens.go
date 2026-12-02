@@ -5,8 +5,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/die-net/trmnl-byos-go/internal/profile"
-	"github.com/die-net/trmnl-byos-go/internal/screen"
+	"github.com/die-net/stela/internal/profile"
+	"github.com/die-net/stela/internal/screen"
 )
 
 // maxScreens is how many system screens screens remembers. Past it the table

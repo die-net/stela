@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/die-net/trmnl-byos-go/internal/db"
+	"github.com/die-net/stela/internal/db"
 )
 
 // TestPushRebuilds checks that a stored data push asks the scheduler to

@@ -17,7 +17,7 @@ import (
 	"github.com/die-net/sandbox"
 )
 
-// SelfTestCommand is the trmnl-byos subcommand that trmnl-byos doctor
+// SelfTestCommand is the stela subcommand that stela doctor
 // runs inside a build's sandbox, with the build's own Spec, environment and
 // proxy listener, to check what a build reaches through that listener.
 // sandbox.Check cannot: it makes a sandbox of its own, whose listener

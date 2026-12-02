@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// BuildCommand is the trmnl-byos subcommand that runs one build inside a
+// BuildCommand is the stela subcommand that runs one build inside a
 // sandbox. The server starts it as the sandbox's command, never a person.
 const BuildCommand = "render-build"
 

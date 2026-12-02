@@ -34,11 +34,11 @@ func TestMain(m *testing.M) {
 	if code, ok := sandboxedCommand(); ok {
 		os.Exit(code)
 	}
-	if mib, err := strconv.Atoi(os.Getenv("TRMNL_TEST_HOG_MIB")); err == nil {
+	if mib, err := strconv.Atoi(os.Getenv("STELA_TEST_HOG_MIB")); err == nil {
 		hogMemory(mib)
 		os.Exit(1)
 	}
-	switch os.Getenv("TRMNL_TEST_LEFTOVER") {
+	switch os.Getenv("STELA_TEST_LEFTOVER") {
 	case "spawn":
 		os.Exit(spawnLeftover())
 	case "watch":
@@ -67,7 +67,7 @@ func spawnLeftover() int {
 	}
 	defer dir.Close()
 	cmd := exec.CommandContext(context.Background(), self) //nolint:gosec // G204: the test binary itself.
-	cmd.Env = append(os.Environ(), "TRMNL_TEST_LEFTOVER="+cmp.Or(os.Getenv("LEFTOVER_MODE"), "watch"))
+	cmd.Env = append(os.Environ(), "STELA_TEST_LEFTOVER="+cmp.Or(os.Getenv("LEFTOVER_MODE"), "watch"))
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
 		return 1
