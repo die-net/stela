@@ -3,8 +3,9 @@ name: release
 # Builds a release from a v* tag: the tests first, then a draft GitHub
 # release of Linux archives with checksums, made by goreleaser
 # (.goreleaser.yaml), and the server and renderer images on ghcr.io for
-# linux/amd64 and linux/arm64, each with build provenance.
-# docs/development.md says how to cut one.
+# linux/amd64 and linux/arm64, each with build provenance. Each archive's
+# binary is run on a runner of its architecture before any image is
+# pushed. docs/development.md says how to cut one.
 #
 # This is the only workflow that can write, so each job gets only the
 # permissions it needs, and nothing a pull request does can start it. It
@@ -41,13 +42,18 @@ jobs:
         with:
           go-version: '1.27'
           cache: false
+      # With CGO off, which the code must keep working with, and as
+      # releases build: cgo, with their tags, linked statically.
+      # go-test.yml tests the default build with cgo on each pull request.
       - name: Test
         run: |
-          for cgo in 0 1; do
-            echo "::group::CGO_ENABLED=$cgo"
-            CGO_ENABLED=$cgo go test -count=1 ./...
-            echo "::endgroup::"
-          done
+          echo "::group::CGO_ENABLED=0"
+          CGO_ENABLED=0 go test -count=1 ./...
+          echo "::endgroup::"
+          echo "::group::CGO_ENABLED=1, static, with the release tags"
+          CGO_ENABLED=1 go test -count=1 -tags netgo,osusergo,sqlite_omit_load_extension \
+            -ldflags '-linkmode external -extldflags -static' ./...
+          echo "::endgroup::"
       # Compose runs the images this run publishes, so it must name this
       # tag before anything is published.
       - name: Check that deploy/compose.yaml uses this release's images
@@ -64,9 +70,10 @@ jobs:
 
   binaries:
     needs: test
-    runs-on: ubuntu-latest
-    # A snapshot build for both platforms takes about 20
-    # seconds on a laptop.
+    # The C cross-compiler's package names are Ubuntu's.
+    runs-on: ubuntu-24.04
+    # A snapshot build for both platforms, compiling SQLite's C for each,
+    # takes about 35 seconds on a laptop.
     timeout-minutes: 15
     permissions:
       contents: write # make the draft release
@@ -82,6 +89,12 @@ jobs:
         with:
           go-version: '1.27'
           cache: false
+      # The arm64 build is cgo, so it needs a C compiler and a static C
+      # library for arm64. The amd64 ones come with the runner.
+      - name: Install the arm64 C cross-compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross
       - uses: goreleaser/goreleaser-action@v7
         with:
           version: v2.20.3
@@ -91,12 +104,105 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: dist/*.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: archives
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  # Runs each archive's binary on a runner of its architecture, as an
+  # operator would: it is static, reports this tag, and its sandbox starts,
+  # which runs the binary again as the sandbox's first stage.
+  verify:
+    needs: binaries
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: archives
+          path: ${{ runner.temp }}/archives
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27'
+          cache: false
+      - name: Check the binary
+        env:
+          ARCH: ${{ matrix.arch }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir "$RUNNER_TEMP/stela"
+          tar -xzf "$RUNNER_TEMP"/archives/stela_*_linux_"$ARCH".tar.gz -C "$RUNNER_TEMP/stela"
+          bin="$RUNNER_TEMP/stela/stela"
+          readelf -l "$bin" > "$RUNNER_TEMP/headers"
+          if grep -q 'program interpreter' "$RUNNER_TEMP/headers"; then
+            echo "::error::the $ARCH binary is not static"
+            exit 1
+          fi
+          info="$(go version -m "$bin")"
+          echo "$info"
+          for want in 'build[[:space:]]+CGO_ENABLED=1$' 'build[[:space:]]+-tags=netgo,osusergo,sqlite_omit_load_extension$' 'dep[[:space:]]+github.com/mattn/go-sqlite3[[:space:]]'; do
+            grep -Eq "$want" <<< "$info" || { echo "::error::go version -m has no line matching $want"; exit 1; }
+          done
+          got="$("$bin" version)"
+          if [ "$got" != "$TAG" ]; then
+            echo "::error::stela version says $got, not $TAG"
+            exit 1
+          fi
+      # doctor runs the library's check and the proxy self-test, each in a
+      # sandbox, as TestDoctorSandbox in cmd/stela does, with empty
+      # stand-ins for the build tools. On Ubuntu the binary needs the
+      # AppArmor profile doctor prints for it first.
+      - name: Start a sandbox with the binary
+        run: |
+          bin="$RUNNER_TEMP/stela/stela"
+          work="$RUNNER_TEMP/doctor"
+          mkdir -p "$work/bin" "$work/data" "$work/cache" "$work/apparmor"
+          for tool in trmnlp ruby firefox geckodriver magick Xvfb; do
+            printf '#!/bin/sh\n' > "$work/bin/$tool"
+            chmod 0755 "$work/bin/$tool"
+          done
+          command -v bwrap || { sudo apt-get update && sudo apt-get install -y --no-install-recommends bubblewrap; }
+          doctor() {
+            PATH="$work/bin:$PATH" "$bin" doctor -data "$work/data" -cache "$work/cache" -listen 127.0.0.1:18080 > "$work/out" || true
+            cat "$work/out"
+          }
+          doctor
+          name="$(sed -n 's|.*Fix: save this as /etc/apparmor.d/\([^,]*\),.*|\1|p' "$work/out" | head -n 1)"
+          if [ -n "$name" ]; then
+            awk '/^abi <abi\/4.0>,$/ { p = 1 } p { print } p && /^}$/ { exit }' "$work/out" > "$work/apparmor/$name"
+            cat "$work/apparmor/$name"
+            sudo install -m 0644 "$work/apparmor/$name" /etc/apparmor.d/
+            sudo apparmor_parser -r "/etc/apparmor.d/$name"
+            doctor
+          fi
+          for want in \
+            'pass  render.path:' \
+            'pass  sandbox.backend:' \
+            "pass  expect.unreadable:$work/data:" \
+            "pass  expect.unreadable:$work/cache:" \
+            'pass  expect.unreachable:tcp:127.0.0.1:18080:' \
+            'pass  proxy.refused:127.0.0.1:18080:' \
+            'pass  proxy.refused:169.254.169.254:80:'; do
+            grep -qF -- "$want" "$work/out" || { echo "::error::doctor's output has no $want"; exit 1; }
+          done
 
   # Each image is built for each platform on a runner of that platform, so
   # nothing runs under emulation, and pushed by digest with no tag. The
   # manifest job joins each image's two digests under the tag.
   image:
-    needs: binaries
+    needs: verify
     strategy:
       fail-fast: true
       matrix:
@@ -142,6 +248,19 @@ jobs:
           build-args: VERSION=${{ github.ref_name }}
           labels: ${{ steps.meta.outputs.labels }}
           outputs: type=image,name=ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }},push-by-digest=true,name-canonical=true,push=true
+      # The image is pushed by digest alone, so nothing can pull it by tag
+      # until the manifest job tags it.
+      - name: Check that the image's binary runs and reports this tag
+        env:
+          IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          got="$(docker run --rm --entrypoint /usr/local/bin/stela "$IMAGE@$DIGEST" version)"
+          if [ "$got" != "$TAG" ]; then
+            echo "::error::stela version in the image says $got, not $TAG"
+            exit 1
+          fi
       - name: Record the digest
         env:
           DIGEST: ${{ steps.build.outputs.digest }}

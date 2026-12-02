@@ -528,11 +528,11 @@ The device API is LAN-only and token-based; the admin side needs a login; and re
 
 ## Deployment and footprint
 
-Two ways ship. The simplest is the single `stela` binary with bubblewrap and trmnlp's packages installed on the host, where each build runs in a sandbox (see Sandboxed builds). The binary is the 36 MB server below, plus the host packages, which are the renderer's size. The stronger one is Docker Compose: three containers (the server, the proxy and the renderer, where the proxy runs the server's image) and two volumes. The server alone is small, and the renderer's size is the price of recipe fidelity. Other ways to run it, such as two systemd services, must give the renderer the isolation described in Renderer network, and a user account of its own that runs nothing else, on a read-only root file system (see What a build leaves). [Setup](setup.md) covers both.
+Two ways ship. The simplest is the single `stela` binary with bubblewrap and trmnlp's packages installed on the host, where each build runs in a sandbox (see Sandboxed builds). The binary is the server below without its base image, 16 to 17 MB, plus the host packages, which are the renderer's size. The stronger one is Docker Compose: three containers (the server, the proxy and the renderer, where the proxy runs the server's image) and two volumes. The server alone is small, and the renderer's size is the price of recipe fidelity. Other ways to run it, such as two systemd services, must give the renderer the isolation described in Renderer network, and a user account of its own that runs nothing else, on a read-only root file system (see What a build leaves). [Setup](setup.md) covers both.
 
 | Component | Contents | Size | Required |
 | --- | --- | --- | --- |
-| Server | Static Go binary on distroless, embedded migrations, system-screen fonts (`deploy/server/Dockerfile`) | 36 MB uncompressed | Yes |
+| Server | Static Go binary on distroless, embedded migrations, system-screen fonts (`deploy/server/Dockerfile`) | 21 to 23 MB uncompressed (arm64, amd64) | Yes |
 | Renderer | `trmnl/trmnlp` (Ruby, Firefox ESR, Node, Python, PHP, ImageMagick) + the shim | ~580 MB compressed (Docker Hub, v0.34.1) | Only for recipes |
 
 **Volumes.**

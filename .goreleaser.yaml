@@ -19,17 +19,30 @@ builds:
   - id: stela
     main: ./cmd/stela
     binary: stela
-    # The pure-Go SQLite driver, so the binary is static and runs on any
-    # Linux.
+    # The cgo SQLite driver, linked statically against glibc, so the
+    # binary runs on any Linux. docs/development.md says why each tag is
+    # needed. The Dockerfiles in deploy/ build the same way.
     env:
-      - CGO_ENABLED=0
+      - CGO_ENABLED=1
     goos: [linux]
     goarch: [amd64, arm64]
     flags: [-trimpath]
-    # The same flags as the Dockerfiles in deploy/. The version has the v
-    # the tag has, as go install's does.
+    tags: [netgo, osusergo, sqlite_omit_load_extension]
+    # The version has the v the tag has, as go install's does.
     ldflags:
-      - -s -w -X github.com/die-net/stela/internal/version.release=v{{ .Version }}
+      - -s -w -linkmode external -extldflags -static -X github.com/die-net/stela/internal/version.release=v{{ .Version }}
+    # A C compiler for each architecture, by its Debian name, so a build
+    # on either architecture cross-compiles the other. The release
+    # workflow installs them.
+    overrides:
+      - goos: linux
+        goarch: amd64
+        env:
+          - CC=x86_64-linux-gnu-gcc
+      - goos: linux
+        goarch: arm64
+        env:
+          - CC=aarch64-linux-gnu-gcc
     # Files get the commit's time, so the same commit builds the same
     # archives.
     mod_timestamp: "{{ .CommitTimestamp }}"
