@@ -16,11 +16,14 @@ COPY internal ./internal
 # The version stela version prints, such as v0.1.0. The release
 # workflow sets it. Without it the binary says dev.
 ARG VERSION=
-# CGO_ENABLED=0 builds with the pure-Go SQLite driver. The flags are the
-# ones .goreleaser.yaml builds release archives with.
-RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/die-net/stela/internal/version.release=${VERSION}" \
-    -o /out/stela ./cmd/stela
+# The cgo SQLite driver, linked statically, with the flags .goreleaser.yaml
+# builds release archives with. The base image below has no C library, so
+# the build fails if the binary is not static.
+RUN CGO_ENABLED=1 go build -trimpath -tags netgo,osusergo,sqlite_omit_load_extension \
+    -ldflags "-s -w -linkmode external -extldflags -static -X github.com/die-net/stela/internal/version.release=${VERSION}" \
+    -o /out/stela ./cmd/stela \
+ && readelf -l /out/stela > /tmp/headers \
+ && ! grep -q 'program interpreter' /tmp/headers
 # Empty state directories, owned by the image's user, so new volumes are.
 RUN mkdir -p /out/srv/data /out/srv/cache
 

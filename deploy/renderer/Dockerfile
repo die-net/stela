@@ -22,10 +22,14 @@ COPY internal ./internal
 # The version stela render logs at startup, such as v0.1.0. The release
 # workflow sets it. Without it the binary says dev.
 ARG VERSION=
-# The flags are the ones .goreleaser.yaml builds release archives with.
-RUN CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -X github.com/die-net/stela/internal/version.release=${VERSION}" \
-    -o /out/stela ./cmd/stela
+# The cgo SQLite driver, linked statically, with the flags .goreleaser.yaml
+# builds release archives with, so the binary needs nothing from the base
+# image. The build fails if it is not static.
+RUN CGO_ENABLED=1 go build -trimpath -tags netgo,osusergo,sqlite_omit_load_extension \
+    -ldflags "-s -w -linkmode external -extldflags -static -X github.com/die-net/stela/internal/version.release=${VERSION}" \
+    -o /out/stela ./cmd/stela \
+ && readelf -l /out/stela > /tmp/headers \
+ && ! grep -q 'program interpreter' /tmp/headers
 
 # Pinned: trmnlp's command line and project layout are its only interface.
 FROM trmnl/trmnlp:v0.34.1

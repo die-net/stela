@@ -12,10 +12,25 @@ go build -o stela ./cmd/stela
 
 The server builds with either SQLite driver:
 
-- With CGO on, the default, it uses `github.com/mattn/go-sqlite3`, which needs a C toolchain.
-- With `CGO_ENABLED=0` it uses `modernc.org/sqlite`, which needs none and makes a static binary. Releases and the Docker images build this way.
+- With CGO on, the default, it uses `github.com/mattn/go-sqlite3`, which needs a C toolchain. Measured on linux/arm64, the scheduler's scan takes about a third less time with it, `/api/display` a quarter less, and the admin pages about a tenth less, and the binary is about a tenth smaller.
+- With `CGO_ENABLED=0` it uses `modernc.org/sqlite`, which needs none and makes a static binary. It is the way to build for a platform the releases don't cover, or one with no C toolchain.
 
 Code must work with both. To run what you built, see [setup](setup.md).
+
+Releases and the Docker images build with CGO on, linked statically against glibc, so the binary runs on any Linux:
+
+```bash
+CGO_ENABLED=1 go build -trimpath -tags netgo,osusergo,sqlite_omit_load_extension \
+  -ldflags "-s -w -linkmode external -extldflags -static" -o stela ./cmd/stela
+```
+
+It needs glibc's static library (Debian's and Ubuntu's `libc6-dev`). Each tag keeps the link free of the glibc functions that load shared libraries at run time, which a static binary cannot do safely:
+
+- `netgo` resolves names with Go's own resolver, which reads `/etc/hosts` and `/etc/resolv.conf` and skips glibc's NSS modules, such as mDNS. A build with CGO off does the same.
+- `osusergo` looks users up with Go's own code, which reads only `/etc/passwd`. A build with CGO off does the same.
+- `sqlite_omit_load_extension` leaves out SQLite's loading of extensions, which Stela never uses.
+
+The linker warns if any of them is missing.
 
 A release build sets the version that `stela version` prints and `serve` and `render` log at startup, with `-ldflags "-X github.com/die-net/stela/internal/version.release=v0.1.0"`. Without it, a binary reports the Go module version of its commit, or `dev` when Go recorded none, as with `go run`. The Dockerfiles take it as the `VERSION` build argument. `internal/version`'s test fails if the flag stops setting the version, or if `.goreleaser.yaml` or a Dockerfile stops passing it.
 
@@ -112,10 +127,11 @@ So it needs its own `/tmp`, `/var/tmp`, `/dev/shm` and `/dev/mqueue`. [Setup](se
 
 ## Releases
 
-A release comes from a `v*` tag on main. `.github/workflows/release.yml` runs on the tag push and nothing else. It runs `go test ./...` with CGO on and off, then:
+A release comes from a `v*` tag on main. `.github/workflows/release.yml` runs on the tag push and nothing else. It runs `go test ./...` with CGO off, and with CGO on as releases build, then:
 
-- goreleaser (`.goreleaser.yaml`) builds `stela` for linux/amd64 and linux/arm64, with CGO off, into one `tar.gz` archive per platform with `checksums.txt`, and makes a draft GitHub release with notes from the merged pull requests.
-- Each image, `ghcr.io/die-net/stela` and `ghcr.io/die-net/stela-render`, is built from its Dockerfile on an amd64 and an arm64 runner, and the two are pushed under the tag, such as `v0.1.0`. No `latest` tag is pushed, since the images can be pulled before the draft is reviewed.
+- goreleaser (`.goreleaser.yaml`) builds `stela` for linux/amd64 and linux/arm64, as above, into one `tar.gz` archive per platform with `checksums.txt`, and makes a draft GitHub release with notes from the merged pull requests. It runs on amd64 and builds arm64 with Ubuntu's C cross-compiler (`gcc-aarch64-linux-gnu`).
+- Each archive's binary is run on a runner of its own architecture. It must be static, report the tag in `stela version`, and pass the sandbox checks of `stela doctor`, which start the binary again as the sandbox's first stage.
+- Each image, `ghcr.io/die-net/stela` and `ghcr.io/die-net/stela-render`, is built from its Dockerfile on an amd64 and an arm64 runner, after the archives pass, and pushed with no tag. Each one's `stela version` must report the tag before the two are tagged together, such as `v0.1.0`. No `latest` tag is pushed, since the images can be pulled before the draft is reviewed.
 - Each archive and each image gets a build provenance attestation (see [setup](setup.md#getting-the-server) for checking one).
 
 To cut a release, such as v0.2.0:
@@ -133,7 +149,7 @@ To cut a release, such as v0.2.0:
 
 A tag with a suffix, such as `v0.2.0-rc.1`, makes a prerelease. A run that failed for a reason outside the code, such as a registry outage, can be re-run from the Actions page. A re-run replaces the draft and moves the image tags. For a failure in the code, fix it on main, delete the tag and the draft, and tag the fix.
 
-To try the build without publishing anything, run goreleaser 2 locally. It writes the archives to `dist/`:
+To try the build without publishing anything, run goreleaser 2 locally, on Linux with a C compiler for each architecture: `gcc-aarch64-linux-gnu` and `libc6-dev-arm64-cross` on amd64, or `gcc-x86-64-linux-gnu` and `libc6-dev-amd64-cross` on arm64. It writes the archives to `dist/`:
 
 ```bash
 goreleaser check
