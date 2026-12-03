@@ -147,7 +147,7 @@ To cut a release, such as v0.2.0:
    ```
 
 3. Wait for the workflow to pass. Then review the draft on the Releases page: its notes, both archives and `checksums.txt`. Publish it.
-4. For the first release only: ghcr.io makes new packages private. Make `stela` and `stela-render` public in each package's settings, so Compose can pull them without signing in.
+4. Check that both images pull without signing in to ghcr.io, which Compose needs: run `docker pull ghcr.io/die-net/stela:v0.2.0` and `docker pull ghcr.io/die-net/stela-render:v0.2.0` on a machine that isn't signed in. If either is private, make it public in its package's settings. Visibility belongs to the package, not the tag, so a package that is public stays so for later releases.
 
 A tag with a suffix, such as `v0.2.0-rc.1`, makes a prerelease. A run that failed for a reason outside the code, such as a registry outage, can be re-run from the Actions page. A re-run replaces the draft and moves the image tags. For a failure in the code, fix it on main, delete the tag and the draft, and tag the fix.
 
