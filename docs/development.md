@@ -47,6 +47,8 @@ The web UI's tests run its script in Node.js, so `node` must be on the path. Wit
 
 Some of the renderer's tests run only on Linux, since the shim lists processes and mounts from `/proc`, and sandboxed builds exist only there.
 
+A test that writes an executable and then runs it writes it with `testexec.Write`, from `internal/testutil/testexec`. One written with `os.WriteFile` can fail to run on Linux with "text file busy" while parallel tests fork.
+
 On Linux, `go test ./...` runs sandboxed builds with a fake trmnlp (`internal/render/sandbox_linux_test.go`). They cover a build, each failure (trmnlp fails, the fetch fails, a malformed project, a timeout, over memory), a canceled build, a sandbox that cannot start, two builds at once, the proxy listener, and the sandbox library's check. They skip, saying why, where no sandbox can start: there is no bubblewrap, or the host is Ubuntu 24.04 or later and the test binary has no AppArmor profile with a `userns` rule. Run `stela doctor` to get a profile and the commands to load it, and adapt its path to the test binary. So `go test ./...` skips them in CI. CI's `sandbox` job runs them instead, with `CGO_ENABLED` 0 and 1. It builds `internal/render` and `cmd/stela`'s test binaries at fixed paths, loads for each the AppArmor profile the sandbox library's probe prints for that binary's path, the one `stela doctor` shows (`TestWriteProbeProfile` writes them), and runs them with `STELA_TEST_REQUIRE_SANDBOX=1`, which makes a test that cannot start a sandbox fail rather than skip. Set it yourself to be sure a run did not skip them.
 
 ### Tests against a real renderer

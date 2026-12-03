@@ -20,6 +20,7 @@ import (
 	"github.com/die-net/sandbox"
 
 	"github.com/die-net/stela/internal/testutil/sandboxtest"
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // sandboxedCommand runs the build or self-test command when a sandbox
@@ -127,9 +128,7 @@ func fakeTools(t *testing.T) string {
 		"magick":      "#!/bin/sh\n",
 		"Xvfb":        fakeXvfb,
 	} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(script), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-			t.Fatal(err)
-		}
+		testexec.Write(t, filepath.Join(dir, name), strings.NewReader(script))
 	}
 	return dir
 }
@@ -456,10 +455,7 @@ func TestSandboxCheck(t *testing.T) {
 func TestSandboxGemPathFails(t *testing.T) {
 	t.Parallel()
 	dir := fakeTools(t)
-	//nolint:gosec // G306: the fake command must be executable.
-	if err := os.WriteFile(filepath.Join(dir, "ruby"), []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, filepath.Join(dir, "ruby"), strings.NewReader("#!/bin/sh\nexit 1\n"))
 	sb, _ := newUnitSandbox(t, SandboxConfig{PathEnv: dir, Proxy: &testProxy{}, Memory: 1 << 30, Timeout: ampleTimeout})
 
 	if _, err := sb.setup(t.Context()); err == nil || !strings.Contains(err.Error(), "gem path") {
@@ -478,10 +474,7 @@ func TestSandboxGemPathFails(t *testing.T) {
 		t.Errorf("homes left: %v", left)
 	}
 
-	//nolint:gosec // G306: the fake command must be executable.
-	if err := os.WriteFile(filepath.Join(dir, "ruby"), []byte("#!/bin/sh\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, filepath.Join(dir, "ruby"), strings.NewReader("#!/bin/sh\n"))
 	if _, err := sb.setup(t.Context()); err != nil {
 		t.Errorf("setup after ruby was fixed: %v", err)
 	}
@@ -515,10 +508,7 @@ func TestSandboxToolRemoved(t *testing.T) {
 		t.Errorf("Build: %v, Problem %q, want trmnlp named in each", err, sb.Problem())
 	}
 
-	//nolint:gosec // G306: the fake command must be executable.
-	if err := os.WriteFile(trmnlp, []byte(sandboxTrmnlp), 0o700); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, trmnlp, strings.NewReader(sandboxTrmnlp))
 	if err := build(); err != nil {
 		t.Fatalf("Build with trmnlp restored: %v", err)
 	}

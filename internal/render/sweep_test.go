@@ -22,6 +22,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // TestMain runs the build or self-test command when a sandbox runs the
@@ -205,16 +207,7 @@ func leftoverBinary(t *testing.T) string {
 	}
 	defer src.Close()
 	path := filepath.Join(t.TempDir(), "lo"+rand.Text()[:8])
-	dst, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o700) //nolint:gosec // G302: the copy must be executable.
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := io.Copy(dst, src); err != nil {
-		t.Fatal(err)
-	}
-	if err := dst.Close(); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, path, src)
 	return path
 }
 
