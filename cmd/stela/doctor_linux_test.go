@@ -11,6 +11,7 @@ import (
 
 	"github.com/die-net/stela/internal/render"
 	"github.com/die-net/stela/internal/testutil/sandboxtest"
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // TestDoctorSandbox runs doctor on the sandbox path, with stand-ins for the
@@ -26,9 +27,7 @@ func TestDoctorSandbox(t *testing.T) {
 	}
 	bin := t.TempDir()
 	for _, name := range []string{"trmnlp", "ruby", "firefox", "geckodriver", "magick", "Xvfb"} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\n"), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-			t.Fatal(err)
-		}
+		testexec.Write(t, filepath.Join(bin, name), strings.NewReader("#!/bin/sh\n"))
 	}
 	// doctor finds the tools on the PATH, as serve does, and the library
 	// finds bubblewrap there too.

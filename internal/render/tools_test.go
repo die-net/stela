@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // TestReadEntry checks what a sandbox is told to show for a tool: nothing
@@ -75,10 +77,7 @@ func fakeExecutables(t *testing.T, dir string, names ...string) string {
 		t.Fatal(err)
 	}
 	for _, name := range names {
-		//nolint:gosec // G306: a fake tool must be executable.
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\nexit 0\n"), 0o755); err != nil {
-			t.Fatal(err)
-		}
+		testexec.Write(t, filepath.Join(dir, name), strings.NewReader("#!/bin/sh\nexit 0\n"))
 	}
 	return dir
 }
@@ -114,10 +113,7 @@ func TestFindTools(t *testing.T) {
 	// The fake ruby answers Gem.path with a version directory, one that is
 	// not named for a version, one that does not exist, and a relative one.
 	script := "#!/bin/sh\nprintf '%s\\n' '" + filepath.Join(gems, "3.4.1") + "' '" + filepath.Join(gems, "plain") + "' '" + filepath.Join(gems, "missing") + "' relative/gems\n"
-	//nolint:gosec // G306: a fake ruby must be executable.
-	if err := os.WriteFile(filepath.Join(bin, "ruby"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, filepath.Join(bin, "ruby"), strings.NewReader(script))
 	// convert is a link to a file elsewhere, and geckodriver is a link to
 	// another tool, so two tools resolve to the same file.
 	if err := os.Symlink(filepath.Join(realDir, "convert"), filepath.Join(bin, "convert")); err != nil {
@@ -128,6 +124,9 @@ func TestFindTools(t *testing.T) {
 	}
 
 	tools := FindTools(t.Context(), bin)
+	if tools.GemErr != nil {
+		t.Fatalf("GemErr = %v", tools.GemErr)
+	}
 
 	wantNames := []string{"trmnlp", "ruby", "firefox", "geckodriver", "ImageMagick", "Xvfb", "node", "python", "php"}
 	if got := toolNames(tools.List); !slices.Equal(got, wantNames) {
@@ -323,10 +322,7 @@ func TestFindToolsGemDirs(t *testing.T) {
 		wantGems = append(wantGems, dir)
 	}
 	script := "#!/bin/sh\nprintf '%s\\n' " + strings.Join(args, " ") + "\n"
-	//nolint:gosec // G306: a fake ruby must be executable.
-	if err := os.WriteFile(filepath.Join(bin, "ruby"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, filepath.Join(bin, "ruby"), strings.NewReader(script))
 
 	tools := FindTools(t.Context(), bin)
 
@@ -411,10 +407,7 @@ func TestFindToolsGemErr(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			bin := fakeExecutables(t, t.TempDir())
-			//nolint:gosec // G306: a fake ruby must be executable.
-			if err := os.WriteFile(filepath.Join(bin, "ruby"), []byte(tc.script), 0o755); err != nil {
-				t.Fatal(err)
-			}
+			testexec.Write(t, filepath.Join(bin, "ruby"), strings.NewReader(tc.script))
 			tools := FindTools(t.Context(), bin)
 			if tools.Find("ruby") == "" {
 				t.Fatal("ruby was not found")
@@ -474,11 +467,11 @@ func TestFindToolsHiddenGems(t *testing.T) {
 		t.Skipf("this process's home cannot be resolved: %v", err)
 	}
 	bin := t.TempDir()
-	//nolint:gosec // G306: a fake ruby must be executable.
-	if err := os.WriteFile(filepath.Join(bin, "ruby"), []byte("#!/bin/sh\nprintf '%s\\n' '"+home+"'\n"), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	testexec.Write(t, filepath.Join(bin, "ruby"), strings.NewReader("#!/bin/sh\nprintf '%s\\n' '"+home+"'\n"))
 	tools := FindTools(t.Context(), bin)
+	if tools.GemErr != nil {
+		t.Fatalf("GemErr = %v", tools.GemErr)
+	}
 	if !slices.Equal(tools.HiddenGems, []string{home}) {
 		t.Errorf("HiddenGems = %v, want [%s]", tools.HiddenGems, home)
 	}

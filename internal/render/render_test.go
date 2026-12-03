@@ -17,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // fakeTrmnlp stands in for trmnlp: it checks the project and its display,
@@ -104,9 +106,7 @@ func newShimServerXvfb(t *testing.T, sw sweeper, xvfbScript string, timeout time
 	dir := t.TempDir()
 	trmnlp, xvfb := filepath.Join(dir, "trmnlp"), filepath.Join(dir, "Xvfb")
 	for path, script := range map[string]string{trmnlp: fakeTrmnlp, xvfb: xvfbScript} {
-		if err := os.WriteFile(path, []byte(script), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-			t.Fatal(err)
-		}
+		testexec.Write(t, path, strings.NewReader(script))
 	}
 	// Never NewShim, whose sweep would start at once.
 	shim := &Shim{Trmnlp: trmnlp, Xvfb: xvfb, Env: append([]string{"PATH=" + os.Getenv("PATH")}, env...), Timeout: timeout, gate: newGate(sw, 2)}
@@ -513,9 +513,7 @@ func TestBuilderTrmnlpMissing(t *testing.T) {
 			t.Fatal(err)
 		}
 		xvfb := filepath.Join(t.TempDir(), "Xvfb")
-		if err := os.WriteFile(xvfb, []byte(fakeXvfb), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-			t.Fatal(err)
-		}
+		testexec.Write(t, xvfb, strings.NewReader(fakeXvfb))
 		err := builder{trmnlp: missing, xvfb: xvfb, env: []string{"PATH=" + os.Getenv("PATH")}}.build(t.Context(), dir, job)
 		if !errors.Is(err, ErrBuildFailed) || !errors.Is(err, errStartTrmnlp) {
 			t.Errorf("build: %v, want one matching ErrBuildFailed and errStartTrmnlp", err)
@@ -525,9 +523,7 @@ func TestBuilderTrmnlpMissing(t *testing.T) {
 	t.Run("shim", func(t *testing.T) {
 		t.Parallel()
 		xvfb := filepath.Join(t.TempDir(), "Xvfb")
-		if err := os.WriteFile(xvfb, []byte(fakeXvfb), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-			t.Fatal(err)
-		}
+		testexec.Write(t, xvfb, strings.NewReader(fakeXvfb))
 		// Never NewShim, whose sweep would start at once.
 		shim := &Shim{Trmnlp: missing, Xvfb: xvfb, Env: []string{"PATH=" + os.Getenv("PATH")}, Timeout: ampleTimeout, gate: newGate(scopedSweeper("no process has this name"), 2)}
 		srv := httptest.NewServer(shim)

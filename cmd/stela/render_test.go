@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/die-net/stela/internal/testutil/testexec"
 )
 
 // TestSuperviseShimFails checks that a shim that stops taking builds stops
@@ -77,9 +79,7 @@ func TestStopCode(t *testing.T) {
 func TestServeMissingCommands(t *testing.T) {
 	dir := t.TempDir()
 	trmnlp := filepath.Join(dir, "trmnlp")
-	if err := os.WriteFile(trmnlp, []byte("#!/bin/sh\n"), 0o700); err != nil { //nolint:gosec // G306: the fake command must be executable.
-		t.Fatal(err)
-	}
+	testexec.Write(t, trmnlp, strings.NewReader("#!/bin/sh\n"))
 	t.Setenv("PATH", dir)
 	for _, tc := range []struct {
 		name, trmnlp string
