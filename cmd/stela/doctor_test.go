@@ -139,6 +139,52 @@ func TestReport(t *testing.T) {
 	}
 }
 
+// TestReportLibraryFix checks that a failed library check whose own detail
+// names no fix gets Stela's, which points at a section of docs/setup.md
+// that is there, and that a pass, or another check, gets none.
+func TestReportLibraryFix(t *testing.T) {
+	t.Parallel()
+	setup, err := os.ReadFile("../../docs/setup.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		check  string
+		status sandbox.Status
+		// section is the setup.md section the line must point to, or ""
+		// for a line that must be the library's detail alone.
+		section string
+	}{
+		{"groups fail", "groups.supplementary", sandbox.Fail, "The server's account"},
+		{"groups pass", "groups.supplementary", sandbox.Pass, ""},
+		{"other fail", "secrets.readable", sandbox.Fail, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var out bytes.Buffer
+			r := &report{out: &out}
+			r.result(sandbox.Result{Name: tc.check, Status: tc.status, Detail: "getgroups returned [4]"}, true)
+			line := out.String()
+			if tc.section == "" {
+				if !strings.HasSuffix(line, ": getgroups returned [4]\n") {
+					t.Errorf("wrote %q, want the library's detail alone", line)
+				}
+				return
+			}
+			if want := "getgroups returned [4]. "; !strings.Contains(line, want) {
+				t.Errorf("wrote %q, want the library's detail, then the fix", line)
+			}
+			if want := "(see " + tc.section + " in docs/setup.md)\n"; !strings.HasSuffix(line, want) {
+				t.Errorf("wrote %q, want it to end with %q", line, want)
+			}
+			if !bytes.Contains(setup, []byte("\n### "+tc.section+"\n")) {
+				t.Errorf("docs/setup.md has no section %q", tc.section)
+			}
+		})
+	}
+}
+
 // failingWriter fails every write.
 type failingWriter struct{}
 
