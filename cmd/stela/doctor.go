@@ -51,6 +51,13 @@ func (r *report) write(status, name, detail string) {
 	}
 }
 
+// libraryFixes are Stela's fixes for the sandbox library's checks whose own
+// detail names none, keyed by the check's name. A failed check's line ends
+// with its fix.
+var libraryFixes = map[string]string{
+	"groups.supplementary": "A build keeps the groups of the account serve runs as, and can read any file they can that the sandbox does not hide. Run serve as an account in no group but its own, and run doctor as that account too, since it checks the account it runs as (see The server's account in docs/setup.md)",
+}
+
 // result writes a sandbox check's result. A failure counts only if counted
 // is set.
 func (r *report) result(res sandbox.Result, counted bool) {
@@ -60,14 +67,18 @@ func (r *report) result(res sandbox.Result, counted bool) {
 	if status == "" {
 		status = res.Status.String()
 	}
+	detail := res.Detail
+	if fix := libraryFixes[res.Name]; fix != "" && res.Status == sandbox.Fail {
+		detail = strings.TrimSuffix(detail, ".") + ". " + fix
+	}
 	switch {
 	case counted:
-		r.line(status, res.Name, res.Detail)
+		r.line(status, res.Name, detail)
 	case status == "fail":
 		r.uncounted++
-		r.write(status, res.Name, res.Detail)
+		r.write(status, res.Name, detail)
 	default:
-		r.write(status, res.Name, res.Detail)
+		r.write(status, res.Name, detail)
 	}
 }
 

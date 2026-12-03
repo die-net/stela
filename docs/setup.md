@@ -111,8 +111,9 @@ This is the simplest way to run recipes. `serve` with no `-render-url` runs each
    - Xvfb. Each build starts its own display, since a page that draws with WebGL, as map recipes do, came out blank without one.
    - Node, Python and PHP, only for recipes whose transforms are in those languages.
    - Fonts, such as DejaVu, Inter and Noto.
-3. Check the host: `stela doctor -data /var/lib/stela`. It names each missing tool or restriction and how to fix it.
-4. Run it: `stela serve -data /var/lib/stela`, as a user of its own, under the service manager you use. Then set the admin password: `stela password -data /var/lib/stela`.
+3. Make an account for the server that is in no group but its own (see [The server's account](#the-servers-account)).
+4. Check the host, as that account: `sudo -u stela stela doctor -data /var/lib/stela`. It names each missing tool or restriction and how to fix it.
+5. Run it: `stela serve -data /var/lib/stela`, as that account, under the service manager you use. Then set the admin password, as that account too, since it owns the data directory: `sudo -u stela stela password -data /var/lib/stela`.
 
 At startup `serve` logs `render: each build runs in a sandbox` with the backend, or a warning that builds cannot start until the host is fixed, which says to run `stela doctor`.
 
@@ -131,6 +132,25 @@ Ruby's gem path is shown too, and `/var/cache/fontconfig`, unless a directory of
 The sandbox cannot run inside default Docker or Podman, or inside a hardened systemd unit (`RestrictNamespaces=`, or `SystemCallFilter=` without `@mount`), since they refuse the namespace and mount calls bubblewrap makes. `stela doctor` names the fix.
 
 Builds in a sandbox share nothing, so two at once are safe. The scheduler still sends one at a time.
+
+### The server's account
+
+Run `serve` as an account of its own, in no group but its own. A build runs as that account, and keeps its supplementary groups, since an unprivileged user namespace cannot drop them. The sandbox shows the host's files read-only and leaves the rest to their modes, so a build can read any file one of those groups can, such as `/etc/shadow` for the `shadow` group. What the sandbox hides stays hidden whatever the groups, such as the data directory, the cache, people's homes, `/run`, `/tmp` and `/var`.
+
+To make such an account, and the data directory it owns:
+
+```bash
+sudo useradd --system --user-group --home-dir /nonexistent --shell /usr/sbin/nologin stela
+sudo install -d -o stela -g stela -m 0700 /var/lib/stela
+```
+
+`--user-group` gives it a group of its own. useradd adds no other group unless `-G` or a `GROUPS` line in `/etc/default/useradd` asks for one, so check with `id stela`, which must list one group, the account's own, such as:
+
+```
+uid=999(stela) gid=999(stela) groups=999(stela)
+```
+
+Remove any other with `sudo gpasswd -d stela GROUP`. `stela doctor` checks the account it runs as, so run it as this one: it fails `groups.supplementary` for an account in any other group. The account is a recommendation, not a requirement: `serve` runs as any account but root, and builds are still sandboxed, with the groups' files readable to them.
 
 ### What the sandbox does not give
 
@@ -166,6 +186,8 @@ OOMPolicy=continue
 [Install]
 WantedBy=multi-user.target
 ```
+
+`User=` is the account from [The server's account](#the-servers-account). systemd gives it the groups `/etc/group` lists for it, so the account itself must be in no other group, and the unit sets no `SupplementaryGroups=`. systemd's `DynamicUser=` would make an account in no other group by itself, but it keeps the data directory under `/var/lib/private`, which only root can enter, and the account exists only while the unit runs. So `stela password` and the other commands could not open the data directory as that account, and the example does not use it.
 
 `OOMPolicy=continue` matters. By default systemd stops the whole unit when the kernel kills any process in it for memory, as it may a build's Firefox, which would take the server down with it. With `continue`, the server keeps running and that build fails. Without `-render-cgroup`, `stela doctor` warns about this as `build.oom`.
 
