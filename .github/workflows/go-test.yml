@@ -53,6 +53,20 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ matrix.flavor }}-${{ hashFiles('go.mod') }}
+      # actions/cache restores each entry with the time it was saved, and a
+      # go command that exits deletes entries unused for five days, at most
+      # once a day. A key is saved once, so once it is five days old the
+      # first command would delete every entry it did not use, such as the
+      # CGO_ENABLED=1 builds before the test job's second pass. Go reads the
+      # last cleanup's time, in Unix seconds, from trim.txt, so writing now
+      # there skips cleanups for a day. Go has no setting that turns them
+      # off, and touching every entry would cost a pass over the cache. On a
+      # miss the directory is made here, as Go would make it.
+      - name: Skip Go's cache cleanup for this job
+        run: |
+          cache="$(go env GOCACHE)"
+          mkdir -p "$cache"
+          date +%s > "$cache/trim.txt"
       - name: Test
         env:
           CGO_MODES: ${{ matrix.cgo }}
@@ -82,6 +96,12 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-race-${{ hashFiles('go.mod') }}
+      # Skip Go's cache cleanup, as in go-test.yml's test job.
+      - name: Skip Go's cache cleanup for this job
+        run: |
+          cache="$(go env GOCACHE)"
+          mkdir -p "$cache"
+          date +%s > "$cache/trim.txt"
       - name: Test with the race detector
         env:
           CGO_ENABLED: '1'
@@ -117,6 +137,12 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-sandbox-cgo${{ matrix.cgo }}-${{ hashFiles('go.mod') }}
+      # Skip Go's cache cleanup, as in go-test.yml's test job.
+      - name: Skip Go's cache cleanup for this job
+        run: |
+          cache="$(go env GOCACHE)"
+          mkdir -p "$cache"
+          date +%s > "$cache/trim.txt"
       - name: Build the test binaries
         env:
           CGO_ENABLED: ${{ matrix.cgo }}
