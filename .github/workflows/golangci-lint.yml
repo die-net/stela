@@ -36,6 +36,12 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/go-build
           key: go-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-lint-${{ hashFiles('go.mod') }}
+      # Skip Go's cache cleanup, as in go-test.yml's test job.
+      - name: Skip Go's cache cleanup for this job
+        run: |
+          cache="$(go env GOCACHE)"
+          mkdir -p "$cache"
+          date +%s > "$cache/trim.txt"
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
