@@ -155,11 +155,22 @@ jobs:
           ' "$dir/threads-all.json" > "$dir/threads.json"
           rm "$dir/threads-all.json"
 
+      # Restores no cache. A cache entry can be saved by any job of this
+      # pull request, or of main's runs, and the code those jobs run, a
+      # dependency's init function included, can save one under this job's
+      # key. The entry is unpacked over the runner's files before Claude
+      # Code starts, with this job's CLAUDE_CODE_OAUTH_TOKEN, so it could
+      # replace the action's own files and run outside its sandbox. The
+      # build cache is warmed cold instead.
+      #
+      # The newest 1.26 patch, as the lint job uses. go.mod's go line names
+      # 1.26.0, which go-version-file would install exactly.
       - id: go
         if: steps.prompt.outputs.found == 'true'
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: go.mod
+          go-version: '1.26'
+          cache: false
 
       # Compiles the packages and test binaries with both SQLite drivers, so
       # the tests Claude runs start from a warm build cache. -exec true hands
